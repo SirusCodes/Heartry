@@ -10,6 +10,7 @@ import '../../init_get_it.dart';
 import '../../utils/share_helper.dart';
 import '../../utils/poem_utils.dart';
 import '../../widgets/c_screen_title.dart';
+import '../../widgets/poem_date_text.dart';
 import '../../widgets/share_option_list.dart';
 
 import '../poems_screen/poems_screen.dart';
@@ -171,6 +172,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         child: ListView(
           children: [
             CScreenTitle(title: model.title == "" ? "No title" : model.title),
+            if (model.createdAt != null || model.lastEdit != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15.0),
+                child: PoemDateText(model: model, includeTime: true),
+              ),
+            const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 15.0),
               child: _quillController != null

@@ -29,7 +29,16 @@ class PoemModelConverter extends JsonConverter<List<PoemModel>, List?> {
   @override
   List<PoemModel> fromJson(List? json) {
     if (json == null) return [];
-    return json.map((e) => PoemModel.fromJson(e)).toList();
+    return json.map((e) {
+      if (e is Map<String, dynamic>) {
+        final map = Map<String, dynamic>.from(e);
+        if (map['createdAt'] == null && map['lastEdit'] != null) {
+          map['createdAt'] = map['lastEdit'];
+        }
+        return PoemModel.fromJson(map);
+      }
+      return PoemModel.fromJson(e);
+    }).toList();
   }
 
   @override

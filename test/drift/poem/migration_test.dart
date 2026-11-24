@@ -321,4 +321,41 @@ void main() {
       }
     },
   );
+
+  test('migration from v6 to v7 populates createdAt from lastEdit', () async {
+    final schema = await verifier.schemaAt(6);
+    final editTime = DateTime(2025, 11, 13, 12, 0, 0);
+
+    // Setup: open connection as v6 database and insert data
+    {
+      final connection = schema.newConnection();
+      final oldDb = v6.DatabaseAtV6(connection);
+
+      await oldDb
+          .into(oldDb.poem)
+          .insert(
+            v6.PoemCompanion(
+              id: const Value(1),
+              lastEdit: Value(editTime),
+              title: const Value('V6 Title'),
+              poem: const Value('V6 Poem Content'),
+              poemRich: Value(Uint8List.fromList([11])),
+            ),
+          );
+
+      await oldDb.close();
+    }
+
+    // Migration and verification: open latest Database
+    {
+      final connection = schema.newConnection();
+      final db = Database(connection);
+      final poems = await db.getPoems();
+      expect(poems.length, 1);
+
+      expect(poems.first.createdAt, editTime);
+      expect(poems.first.lastEdit, editTime);
+      await db.close();
+    }
+  });
 }

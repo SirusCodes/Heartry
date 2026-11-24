@@ -12,6 +12,7 @@ import '../../utils/share_helper.dart';
 import '../../utils/poem_utils.dart';
 import '../../widgets/share_option_list.dart';
 import '../../widgets/constrained_width_container.dart';
+import '../../widgets/poem_date_text.dart';
 
 class WritingScreen extends StatefulWidget {
   const WritingScreen({super.key, this.model, this.poemId});
@@ -156,7 +157,14 @@ class _WritingScreenState extends State<WritingScreen>
               children: [
                 Positioned.fill(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_poemModel != null &&
+                          (_poemModel!.createdAt != null ||
+                              _poemModel!.lastEdit != null)) ...[
+                        PoemDateText(model: _poemModel!, includeTime: true),
+                        const SizedBox(height: 6),
+                      ],
                       TextFormField(
                         textCapitalization: TextCapitalization.sentences,
                         textInputAction: TextInputAction.next,

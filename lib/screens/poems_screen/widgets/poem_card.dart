@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../database/database.dart';
 import '../../../utils/theme.dart';
+import '../../../widgets/poem_date_text.dart';
 
 extension on ThemeData {
   PoemCardTheme get poemCardTheme =>
@@ -84,6 +85,19 @@ class PoemCard extends StatelessWidget {
                       : poemCardTheme.textColor,
                 ),
               ),
+            if (model.createdAt != null || model.lastEdit != null) ...[
+              const SizedBox(height: 8),
+              PoemDateText(
+                model: model,
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: (isSelected
+                          ? selectedPoemCardTheme.textColor
+                          : poemCardTheme.textColor)
+                      .withValues(alpha: 0.6),
+                ),
+              ),
+            ],
           ],
         ),
       ),

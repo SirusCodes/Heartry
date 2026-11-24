@@ -4,6 +4,10 @@ analyzer:
   exclude:
     - lib/database/*.g.dart
     - lib/generated_plugin_registrant.dart
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
 
 linter:
   rules:

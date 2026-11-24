@@ -21,6 +21,7 @@ final poemRichConverter = TypeConverter.jsonb<Delta>(
 @DataClassName("PoemModel")
 class Poem extends Table {
   IntColumn get id => integer().nullable().autoIncrement()();
+  DateTimeColumn get createdAt => dateTime().nullable()();
   DateTimeColumn get lastEdit =>
       dateTime().nullable().withDefault(currentDateAndTime)();
   TextColumn get title => text().withDefault(const Constant(""))();
@@ -44,7 +45,7 @@ class Database extends _$Database {
   Database([QueryExecutor? e]) : super(e ?? openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -138,6 +139,15 @@ class Database extends _$Database {
               'UPDATE poem SET poem_rich = jsonb(?) WHERE id = ?'
               ' AND (poem_rich IS NULL OR poem_rich = X\'0b\')',
               [deltaJson, id],
+            );
+          }
+        },
+        from6To7: (m, schema) async {
+          log('RUNNING MIGRATION from6To7', name: 'Database');
+          if (!await _columnExists('poem', 'created_at')) {
+            await m.addColumn(schema.poem, schema.poem.createdAt);
+            await customStatement(
+              'UPDATE poem SET created_at = last_edit WHERE created_at IS NULL',
             );
           }
         },

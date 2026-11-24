@@ -21,6 +21,17 @@ class $PoemTable extends Poem with TableInfo<$PoemTable, PoemModel> {
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastEditMeta = const VerificationMeta(
     'lastEdit',
   );
@@ -76,6 +87,7 @@ class $PoemTable extends Poem with TableInfo<$PoemTable, PoemModel> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    createdAt,
     lastEdit,
     title,
     poem,
@@ -96,6 +108,12 @@ class $PoemTable extends Poem with TableInfo<$PoemTable, PoemModel> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
     }
     if (data.containsKey('last_edit')) {
       context.handle(
@@ -136,6 +154,10 @@ class $PoemTable extends Poem with TableInfo<$PoemTable, PoemModel> {
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
       lastEdit: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_edit'],
@@ -172,6 +194,7 @@ class $PoemTable extends Poem with TableInfo<$PoemTable, PoemModel> {
 
 class PoemModel extends DataClass implements Insertable<PoemModel> {
   final int? id;
+  final DateTime? createdAt;
   final DateTime? lastEdit;
   final String title;
   final String poem;
@@ -179,6 +202,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
   final Delta poemRich;
   const PoemModel({
     this.id,
+    this.createdAt,
     this.lastEdit,
     required this.title,
     required this.poem,
@@ -190,6 +214,9 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
     final map = <String, Expression>{};
     if (!nullToAbsent || id != null) {
       map['id'] = Variable<int>(id);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
     }
     if (!nullToAbsent || lastEdit != null) {
       map['last_edit'] = Variable<DateTime>(lastEdit);
@@ -210,6 +237,9 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
   PoemCompanion toCompanion(bool nullToAbsent) {
     return PoemCompanion(
       id: id == null && nullToAbsent ? const Value.absent() : Value(id),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
       lastEdit: lastEdit == null && nullToAbsent
           ? const Value.absent()
           : Value(lastEdit),
@@ -229,6 +259,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PoemModel(
       id: serializer.fromJson<int?>(json['id']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
       lastEdit: serializer.fromJson<DateTime?>(json['lastEdit']),
       title: serializer.fromJson<String>(json['title']),
       poem: serializer.fromJson<String>(json['poem']),
@@ -243,6 +274,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int?>(id),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
       'lastEdit': serializer.toJson<DateTime?>(lastEdit),
       'title': serializer.toJson<String>(title),
       'poem': serializer.toJson<String>(poem),
@@ -255,6 +287,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
 
   PoemModel copyWith({
     Value<int?> id = const Value.absent(),
+    Value<DateTime?> createdAt = const Value.absent(),
     Value<DateTime?> lastEdit = const Value.absent(),
     String? title,
     String? poem,
@@ -262,6 +295,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
     Delta? poemRich,
   }) => PoemModel(
     id: id.present ? id.value : this.id,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
     lastEdit: lastEdit.present ? lastEdit.value : this.lastEdit,
     title: title ?? this.title,
     poem: poem ?? this.poem,
@@ -271,6 +305,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
   PoemModel copyWithCompanion(PoemCompanion data) {
     return PoemModel(
       id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       lastEdit: data.lastEdit.present ? data.lastEdit.value : this.lastEdit,
       title: data.title.present ? data.title.value : this.title,
       poem: data.poem.present ? data.poem.value : this.poem,
@@ -283,6 +318,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
   String toString() {
     return (StringBuffer('PoemModel(')
           ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
           ..write('lastEdit: $lastEdit, ')
           ..write('title: $title, ')
           ..write('poem: $poem, ')
@@ -294,12 +330,13 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
 
   @override
   int get hashCode =>
-      Object.hash(id, lastEdit, title, poem, deletedAt, poemRich);
+      Object.hash(id, createdAt, lastEdit, title, poem, deletedAt, poemRich);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PoemModel &&
           other.id == this.id &&
+          other.createdAt == this.createdAt &&
           other.lastEdit == this.lastEdit &&
           other.title == this.title &&
           other.poem == this.poem &&
@@ -309,6 +346,7 @@ class PoemModel extends DataClass implements Insertable<PoemModel> {
 
 class PoemCompanion extends UpdateCompanion<PoemModel> {
   final Value<int?> id;
+  final Value<DateTime?> createdAt;
   final Value<DateTime?> lastEdit;
   final Value<String> title;
   final Value<String> poem;
@@ -316,6 +354,7 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
   final Value<Delta> poemRich;
   const PoemCompanion({
     this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.lastEdit = const Value.absent(),
     this.title = const Value.absent(),
     this.poem = const Value.absent(),
@@ -324,6 +363,7 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
   });
   PoemCompanion.insert({
     this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.lastEdit = const Value.absent(),
     this.title = const Value.absent(),
     required String poem,
@@ -332,6 +372,7 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
   }) : poem = Value(poem);
   static Insertable<PoemModel> custom({
     Expression<int>? id,
+    Expression<DateTime>? createdAt,
     Expression<DateTime>? lastEdit,
     Expression<String>? title,
     Expression<String>? poem,
@@ -340,6 +381,7 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
       if (lastEdit != null) 'last_edit': lastEdit,
       if (title != null) 'title': title,
       if (poem != null) 'poem': poem,
@@ -350,6 +392,7 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
 
   PoemCompanion copyWith({
     Value<int?>? id,
+    Value<DateTime?>? createdAt,
     Value<DateTime?>? lastEdit,
     Value<String>? title,
     Value<String>? poem,
@@ -358,6 +401,7 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
   }) {
     return PoemCompanion(
       id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
       lastEdit: lastEdit ?? this.lastEdit,
       title: title ?? this.title,
       poem: poem ?? this.poem,
@@ -371,6 +415,9 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
     }
     if (lastEdit.present) {
       map['last_edit'] = Variable<DateTime>(lastEdit.value);
@@ -396,6 +443,7 @@ class PoemCompanion extends UpdateCompanion<PoemModel> {
   String toString() {
     return (StringBuffer('PoemCompanion(')
           ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
           ..write('lastEdit: $lastEdit, ')
           ..write('title: $title, ')
           ..write('poem: $poem, ')
@@ -720,6 +768,7 @@ abstract class _$Database extends GeneratedDatabase {
 typedef $$PoemTableCreateCompanionBuilder =
     PoemCompanion Function({
       Value<int?> id,
+      Value<DateTime?> createdAt,
       Value<DateTime?> lastEdit,
       Value<String> title,
       required String poem,
@@ -729,6 +778,7 @@ typedef $$PoemTableCreateCompanionBuilder =
 typedef $$PoemTableUpdateCompanionBuilder =
     PoemCompanion Function({
       Value<int?> id,
+      Value<DateTime?> createdAt,
       Value<DateTime?> lastEdit,
       Value<String> title,
       Value<String> poem,
@@ -746,6 +796,11 @@ class $$PoemTableFilterComposer extends Composer<_$Database, $PoemTable> {
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -789,6 +844,11 @@ class $$PoemTableOrderingComposer extends Composer<_$Database, $PoemTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get lastEdit => $composableBuilder(
     column: $table.lastEdit,
     builder: (column) => ColumnOrderings(column),
@@ -825,6 +885,9 @@ class $$PoemTableAnnotationComposer extends Composer<_$Database, $PoemTable> {
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get lastEdit =>
       $composableBuilder(column: $table.lastEdit, builder: (column) => column);
@@ -871,6 +934,7 @@ class $$PoemTableTableManager
           updateCompanionCallback:
               ({
                 Value<int?> id = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<DateTime?> lastEdit = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> poem = const Value.absent(),
@@ -878,6 +942,7 @@ class $$PoemTableTableManager
                 Value<Delta> poemRich = const Value.absent(),
               }) => PoemCompanion(
                 id: id,
+                createdAt: createdAt,
                 lastEdit: lastEdit,
                 title: title,
                 poem: poem,
@@ -887,6 +952,7 @@ class $$PoemTableTableManager
           createCompanionCallback:
               ({
                 Value<int?> id = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<DateTime?> lastEdit = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 required String poem,
@@ -894,6 +960,7 @@ class $$PoemTableTableManager
                 Value<Delta> poemRich = const Value.absent(),
               }) => PoemCompanion.insert(
                 id: id,
+                createdAt: createdAt,
                 lastEdit: lastEdit,
                 title: title,
                 poem: poem,

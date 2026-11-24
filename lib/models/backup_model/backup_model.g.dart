@@ -7,7 +7,7 @@ part of 'backup_model.dart';
 // **************************************************************************
 
 BackupModel _$BackupModelFromJson(Map<String, dynamic> json) => BackupModel(
-  poems: const PoemModelConverter().fromJson(json['poems'] as List),
+  poems: const PoemModelConverter().fromJson(json['poems'] as List?),
   prefs: json['prefs'] as Map<String, dynamic>,
   image: (json['image'] as List<dynamic>?)
       ?.map((e) => (e as num).toInt())
