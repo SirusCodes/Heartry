@@ -1,3 +1,9 @@
+## 2.12.0 - 25/11/2026
+
+- Show poem creation and last-edited timestamps.
+- Fix shared images occasionally opening before they are ready by [Uvesh Menpur](https://github.com/uveshm003)
+- Keep changelog dialog buttons visible on narrow screens by [Uvesh Menpur](https://github.com/uveshm003)
+
 ## 2.11.0 - 01/08/2026
 
 - Update restore flow to let user select a backup file and restore from it so you can control what to restore and not just restore the latest backup.
