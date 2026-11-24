@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable layout container that centers its child and constrains its maximum
 /// width, with customizable padding. Prevents visual stretching on tablets,
