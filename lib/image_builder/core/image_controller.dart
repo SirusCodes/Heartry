@@ -9,14 +9,11 @@ class ImageController extends ChangeNotifier {
     required this.title,
     required this.author,
     required this.poem,
-    BoxConstraints constraints = const BoxConstraints(),
-    double textSizeFactor = 1.0,
-    EdgeInsetsGeometry padding = const EdgeInsets.all(16.0),
+    this._constraints = const BoxConstraints(),
+    this._textSizeFactor = 1.0,
+    this._padding = const EdgeInsets.all(16.0),
     TextStyle? textStyle,
-  }) : _textSizeFactor = textSizeFactor,
-       _constraints = constraints,
-       _padding = padding,
-       _textStyle = DefaultTextStyle.of(context).style.merge(textStyle) {
+  }) : _textStyle = DefaultTextStyle.of(context).style.merge(textStyle) {
     _updatePoemSeparated();
   }
 
