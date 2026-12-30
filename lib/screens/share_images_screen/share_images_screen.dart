@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/only_back_button_bottom_app_bar.dart';
+import '../../utils/app_logger.dart';
 
 class ShareImagesScreen extends StatelessWidget {
   const ShareImagesScreen({super.key, required this.images});
@@ -33,7 +34,8 @@ class ShareImagesScreen extends StatelessWidget {
                         onTap: () async {
                           try {
                             await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: "image/png")]));
-                          } catch (e) {
+                          } catch (e, st) {
+                            AppLogger.instance.error('Failed to share image', error: e, stackTrace: st);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context)
                                   .showSnackBar(SnackBar(content: Text("Sharing failed: ${e.toString()}")));

@@ -25,21 +25,36 @@ import 'utils/workmanager_helper.dart';
 import 'widgets/color_scheme_builder.dart';
 
 Future<void> main() async {
-  SentryWidgetsFlutterBinding.ensureInitialized();
+  const app = ProviderScope(child: MyApp());
+
+  if (kDebugMode) {
+    WidgetsFlutterBinding.ensureInitialized();
+  } else {
+    SentryWidgetsFlutterBinding.ensureInitialized();
+  }
 
   initGetIt();
   await initWorkmanager();
 
-  await SentryFlutter.init((options) {
-    options.dsn = const String.fromEnvironment("SENTRY_DSN", defaultValue: "");
-    options.sendDefaultPii = true;
-    options.captureNativeFailedRequests = true;
-    options.tracesSampleRate = 0.5;
-    options.replay.sessionSampleRate = 0.1;
-    options.replay.onErrorSampleRate = 0.5;
-    options.autoInitializeNativeSdk = true;
-    options.debug = kDebugMode;
-  }, appRunner: () => runApp(SentryWidget(child: const ProviderScope(child: MyApp()))));
+  if (!kReleaseMode) {
+    runApp(app);
+    return;
+  }
+
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = const String.fromEnvironment("SENTRY_DSN", defaultValue: "");
+      options.sendDefaultPii = true;
+      options.captureNativeFailedRequests = true;
+      options.tracesSampleRate = 0.5;
+      options.replay.sessionSampleRate = 0.1;
+      options.replay.onErrorSampleRate = 0.5;
+      options.autoInitializeNativeSdk = true;
+    },
+    appRunner: () async {
+      runApp(SentryWidget(child: app));
+    },
+  );
 }
 
 class MyApp extends ConsumerStatefulWidget {

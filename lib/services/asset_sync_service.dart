@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -8,6 +7,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../utils/app_logger.dart';
 import 'sync_service.dart';
 
 typedef ImageCompressor = Future<Uint8List> Function(
@@ -120,8 +120,8 @@ class AssetSyncService {
         quality: quality,
         format: _compressFormatForMimeType(mimeType),
       );
-    } catch (e) {
-      log('Image compression failed, using original bytes: $e', name: 'AssetSyncService');
+    } catch (e, st) {
+      AppLogger.instance.error('Image compression failed; using original bytes', error: e, stackTrace: st);
       return bytes;
     }
   }
@@ -159,8 +159,7 @@ class AssetSyncService {
       Uint8List rawBytes;
       try {
         rawBytes = Uint8List.fromList(base64Decode(base64Str));
-      } on FormatException catch (e) {
-        log('Skipping invalid base64 template asset: $e', name: 'AssetSyncService');
+      } on FormatException {
         rawBytes = Uint8List(0);
       }
 

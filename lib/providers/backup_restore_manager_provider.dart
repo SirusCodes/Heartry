@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io' as io;
 
@@ -9,13 +8,13 @@ import 'package:googleapis/drive/v3.dart' as gapis;
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../database/config.dart';
 import '../database/database.dart';
 import '../init_get_it.dart';
 import '../models/backup_model/backup_model.dart';
+import '../utils/app_logger.dart';
 import '../utils/poem_utils.dart';
 import 'theme_provider.dart';
 import 'token_manager.dart';
@@ -49,13 +48,15 @@ class BackupManagerProvider extends Notifier<BackupRestoreState> {
       ref.read(configProvider.notifier).lastBackup = dateTime;
       state = BackupRestoreState.success;
     } catch (e, st) {
-      unawaited(Sentry.captureException(e, stackTrace: st));
+      AppLogger.instance.error('Backup operation failed', error: e, stackTrace: st);
       state = BackupRestoreState.error;
     } finally {
       if (file != null && file.existsSync()) {
         try {
           await file.delete();
-        } catch (_) {}
+        } catch (e, st) {
+          AppLogger.instance.error('Failed to remove temporary backup file', error: e, stackTrace: st);
+        }
       }
     }
   }
@@ -140,7 +141,9 @@ class BackupRestoreManagerProvider {
       if (downloadedFile.existsSync()) {
         try {
           await downloadedFile.delete();
-        } catch (_) {}
+        } catch (e, st) {
+          AppLogger.instance.error('Failed to remove temporary restore file', error: e, stackTrace: st);
+        }
       }
     }
   }
@@ -160,7 +163,9 @@ class BackupRestoreManagerProvider {
       if (downloadedFile.existsSync()) {
         try {
           await downloadedFile.delete();
-        } catch (_) {}
+        } catch (e, st) {
+          AppLogger.instance.error('Failed to remove temporary restore file', error: e, stackTrace: st);
+        }
       }
     }
   }
@@ -323,7 +328,9 @@ class BackupRestoreManagerProvider {
         if (failed && downloadedFile.existsSync()) {
           try {
             await downloadedFile.delete();
-          } catch (_) {}
+          } catch (e, st) {
+            AppLogger.instance.error('Failed to remove incomplete download', error: e, stackTrace: st);
+          }
         }
       }
       return downloadedFile;

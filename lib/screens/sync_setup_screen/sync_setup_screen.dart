@@ -10,6 +10,7 @@ import '../../cubits/backup_settings/backup_settings_state.dart';
 import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../database/config.dart';
 import '../../providers/restore_manager_provider.dart';
+import '../../utils/app_logger.dart';
 import '../../widgets/constrained_width_container.dart';
 import '../poems_screen/poems_screen.dart';
 import '../restore_screen/restore_backups_screen.dart';
@@ -120,7 +121,8 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       });
 
       await backupSettingsCubit.update(cloudSyncEnabled: targetCloudSync, driveBackupEnabled: targetDriveBackup);
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to save sync settings', error: e, stackTrace: st);
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       showSyncSnackBar(messenger, 'Failed to save sync settings: $e');
@@ -186,7 +188,8 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     configNotifier.isAutoBackupEnabled = false;
     try {
       await syncEngineCubit.setSyncEnabled(false);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to disable sync while skipping setup', error: e, stackTrace: st);
       // Allow skipping onboarding even if sync engine fails.
     }
     if (!mounted) return;

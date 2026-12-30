@@ -18,6 +18,7 @@ import '../../models/config_model/config_model.dart';
 import '../../models/sync_model/sync_models.dart';
 import '../../providers/backup_restore_manager_provider.dart';
 import '../../services/auth_service.dart';
+import '../../utils/app_logger.dart';
 import '../../utils/url_launcher_helper.dart';
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/constrained_width_container.dart';
@@ -120,7 +121,8 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
         if (syncEngineCubit.state is SyncEngineError) {
           showSyncSnackBar(messenger, 'Cloud sync failed. Unsynced changes stay on this device.');
         }
-      } catch (_) {
+      } catch (e, st) {
+        AppLogger.instance.error('Cloud sync failed', error: e, stackTrace: st);
         showSyncSnackBar(messenger, 'Cloud sync failed. Unsynced changes stay on this device.');
       }
     }
@@ -131,7 +133,8 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
         if (!backedUp) {
           showSyncSnackBar(messenger, 'Drive backup failed. Unsynced changes stay on this device.');
         }
-      } catch (_) {
+      } catch (e, st) {
+        AppLogger.instance.error('Drive backup failed', error: e, stackTrace: st);
         showSyncSnackBar(messenger, 'Drive backup failed. Unsynced changes stay on this device.');
       }
     }

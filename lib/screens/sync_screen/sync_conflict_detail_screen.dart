@@ -8,6 +8,7 @@ import '../../cubits/sync_engine/sync_engine_state.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
 import '../../services/sync_engine.dart';
+import '../../utils/app_logger.dart';
 import '../../utils/theme.dart';
 import '../../widgets/constrained_width_container.dart';
 import 'sync_conflicts_screen.dart';
@@ -56,7 +57,8 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
         _conflict = loaded;
         _loading = false;
       });
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to load sync conflict', error: e, stackTrace: st);
       if (!mounted) return;
       setState(() {
         _loadError = e.toString();

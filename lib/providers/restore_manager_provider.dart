@@ -1,10 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../models/backup_model/backup_model.dart';
+import '../utils/app_logger.dart';
 import 'backup_restore_manager_provider.dart';
 
 final restoreManagerProvider = NotifierProvider<RestoreManagerProvider, RestoreState>(RestoreManagerProvider.new);
@@ -26,7 +24,7 @@ class RestoreManagerProvider extends Notifier<RestoreState> {
       _cachedBackups = backups;
       state = FoundBackupsRestoreState(backups: backups, selectedBackupId: backups.first.$1);
     } catch (e, st) {
-      unawaited(Sentry.captureException(e, stackTrace: st));
+      AppLogger.instance.error('Failed to check Drive backups', error: e, stackTrace: st);
       state = ErrorRestoreState(e);
     }
   }
@@ -54,7 +52,7 @@ class RestoreManagerProvider extends Notifier<RestoreState> {
         isLoading: false,
       );
     } catch (e, st) {
-      unawaited(Sentry.captureException(e, stackTrace: st));
+      AppLogger.instance.error('Failed to preview Drive backup', error: e, stackTrace: st);
       if (requestId != _previewRequestId) return;
       state = PreviewBackupRestoreState(backupId: backupId, dateTime: backupTuple.$2, isLoading: false, error: e);
     }
@@ -82,7 +80,7 @@ class RestoreManagerProvider extends Notifier<RestoreState> {
       await ref.read(backupRestoreManagerProvider).restore(backupId);
       state = const SuccessRestoreState();
     } catch (e, st) {
-      unawaited(Sentry.captureException(e, stackTrace: st));
+      AppLogger.instance.error('Failed to restore Drive backup', error: e, stackTrace: st);
       state = ErrorRestoreState(e);
     }
   }

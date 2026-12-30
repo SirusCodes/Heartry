@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../database/database.dart';
 import '../init_get_it.dart';
 import '../models/sync_model/sync_models.dart';
+import '../utils/app_logger.dart';
 import 'api_client.dart';
 import 'asset_sync_service.dart';
 import 'sync/sync_entity_handlers.dart';
@@ -172,7 +173,8 @@ class SyncEngine {
           conflictCount: conflicts.length,
         ),
       );
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Sync cycle failed', error: e, stackTrace: st);
       if (!_disposed) {
         final conflicts = await _db.getConflicts();
         _emit(

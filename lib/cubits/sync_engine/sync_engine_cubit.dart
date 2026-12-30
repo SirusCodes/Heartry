@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
 import '../../services/sync_engine.dart';
+import '../../utils/app_logger.dart';
 import '../safe_emit_extension.dart';
 import 'sync_engine_state.dart';
 
@@ -129,7 +130,8 @@ class SyncEngineCubit extends Cubit<SyncEngineState> {
         return;
       }
       await _engine.resolveConflict(conflict, resolution);
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to resolve sync conflict', error: e, stackTrace: st);
       safeEmit(
         SyncEngineError(
           message: e.toString(),

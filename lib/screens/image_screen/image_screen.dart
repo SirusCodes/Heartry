@@ -18,6 +18,7 @@ import '../../image_builder/widgets/editing_option.dart';
 import '../../image_builder/widgets/page_details.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../utils/app_logger.dart';
 import '../../widgets/save_template_dialog.dart';
 import 'custom_template_creator.dart';
 import '../share_images_screen/share_images_screen.dart';
@@ -74,7 +75,8 @@ class _ImageScreenState extends State<ImageScreen> {
         }
         _isLoadingTemplates = false;
       });
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to load image templates', error: e, stackTrace: st);
       setState(() {
         _isLoadingTemplates = false;
       });
@@ -367,7 +369,8 @@ class _ImageScreenState extends State<ImageScreen> {
           files: images.map((img) => XFile(img, mimeType: "image/png")).toList(),
         ),
       );
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to share image', error: e, stackTrace: st);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Sharing failed: ${e.toString()}")));
       }
@@ -429,7 +432,8 @@ class _ImageScreenState extends State<ImageScreen> {
     try {
       final layer = template.getLayers(controller);
       return layer.findLayer<ImageBackgroundLayer>() != null;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to inspect template image background', error: e, stackTrace: st);
       return false;
     }
   }

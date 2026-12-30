@@ -20,6 +20,7 @@ import '../../cubits/sync_engine/sync_engine_state.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
 import '../../utils/poem_utils.dart';
+import '../../utils/app_logger.dart';
 
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -129,7 +130,8 @@ class _PoemScreenState extends ConsumerState<PoemScreen> {
     if (shouldEnableSync) {
       try {
         await syncEngineCubit.setSyncEnabled(true);
-      } catch (e) {
+      } catch (e, st) {
+        AppLogger.instance.error('Failed to enable cloud sync', error: e, stackTrace: st);
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
         messenger.showSnackBar(SnackBar(content: Text('Could not enable Cloud Sync: $e')));
       }

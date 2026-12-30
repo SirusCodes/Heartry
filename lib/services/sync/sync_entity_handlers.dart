@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
 import '../../models/sync_model/sync_models.dart';
+import '../../utils/app_logger.dart';
 import '../asset_sync_service.dart';
 import 'sync_settings_store.dart';
 import 'sync_types.dart';
@@ -328,7 +328,7 @@ class SyncEntityHandlers {
         }
       } catch (e, st) {
         // Isolate avatar download errors so the rest of the pull succeeds.
-        log('Failed to download profile avatar $profileAssetId: $e', name: 'SyncEngine', error: e, stackTrace: st);
+        AppLogger.instance.error('Failed to download profile avatar $profileAssetId', error: e, stackTrace: st);
       }
     } else {
       await _settings.setLastProfileAssetId(null);

@@ -16,6 +16,7 @@ import '../../cubits/auth/auth_state.dart';
 import '../../cubits/backup_settings/backup_settings_cubit.dart';
 import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../database/config.dart';
+import '../../utils/app_logger.dart';
 import '../../utils/initial_data_setup.dart';
 import '../../utils/theme.dart';
 import '../../utils/url_launcher_helper.dart';
@@ -149,7 +150,8 @@ class _IntroScreenState extends State<IntroScreen> {
         setState(() => _isSettingUpCloudSync = true);
         try {
           await listenerContext.read<SyncEngineCubit>().setSyncEnabled(true);
-        } catch (e) {
+        } catch (e, st) {
+          AppLogger.instance.error('Initial cloud sync failed', error: e, stackTrace: st);
           if (!listenerContext.mounted) return;
           ScaffoldMessenger.of(listenerContext)
               .showSnackBar(SnackBar(content: Text('Initial sync failed: $e'), duration: const Duration(seconds: 4)));

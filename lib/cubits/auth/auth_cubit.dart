@@ -5,6 +5,7 @@ import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../services/device_service.dart';
 import '../../services/sync_engine.dart';
+import '../../utils/app_logger.dart';
 import '../safe_emit_extension.dart';
 import 'auth_state.dart';
 
@@ -29,7 +30,10 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
       await _loadAuthenticatedState();
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      if (e.statusCode != 401) {
+        AppLogger.instance.error('Authentication initialization failed', error: e, stackTrace: st);
+      }
       if (isClosed) return;
       if (e.statusCode == 401) {
         await _authService.clearTokens();
@@ -37,7 +41,8 @@ class AuthCubit extends Cubit<AuthState> {
       } else {
         safeEmit(AuthError(e.message));
       }
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Authentication initialization failed', error: e, stackTrace: st);
       safeEmit(AuthError(e.toString()));
     }
   }
@@ -80,13 +85,15 @@ class AuthCubit extends Cubit<AuthState> {
       await _authService.saveLastSignedInUser(result.syncResult.user);
       if (isClosed) return;
       await _loadAuthenticatedState();
-    } on GoogleSignInException catch (e) {
+    } on GoogleSignInException catch (e, st) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         safeEmit(const AuthUnauthenticated());
       } else {
+        AppLogger.instance.error('Sign-in failed', error: e, stackTrace: st);
         safeEmit(AuthError(e.toString()));
       }
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Sign-in failed', error: e, stackTrace: st);
       safeEmit(AuthError(e.toString()));
     }
   }
@@ -103,7 +110,8 @@ class AuthCubit extends Cubit<AuthState> {
       await _authService.saveLastSignedInUser(current.pendingResult.user);
       if (isClosed) return;
       await _loadAuthenticatedState();
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Account switch failed', error: e, stackTrace: st);
       if (isClosed) return;
       safeEmit(AuthError(e.toString()));
       safeEmit(const AuthUnauthenticated());
@@ -132,7 +140,8 @@ class AuthCubit extends Cubit<AuthState> {
       if (isClosed) return;
       didCompleteSignOut = true;
       safeEmit(const AuthUnauthenticated());
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Sign-out failed', error: e, stackTrace: st);
       if (!didCompleteSignOut && !isClosed) {
         safeEmit(AuthError(e.toString()));
         safeEmit(previousState);
@@ -150,7 +159,8 @@ class AuthCubit extends Cubit<AuthState> {
       final linked = await _authService.linkSyncAccount(provider: provider);
       if (isClosed || linked == null) return;
       await _loadAuthenticatedState();
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Account linking failed', error: e, stackTrace: st);
       if (isClosed) return;
       final latest = state;
       safeEmit(AuthError(e.toString()));
@@ -166,7 +176,8 @@ class AuthCubit extends Cubit<AuthState> {
       await _authService.unlinkSyncAccount(accountId);
       if (isClosed) return;
       await _loadAuthenticatedState();
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Account unlinking failed', error: e, stackTrace: st);
       if (isClosed) return;
       final latest = state;
       safeEmit(AuthError(e.toString()));
@@ -188,7 +199,8 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
       await _loadAuthenticatedState();
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Device revocation failed', error: e, stackTrace: st);
       if (isClosed) return;
       final latest = state;
       safeEmit(AuthError(e.toString()));
@@ -202,7 +214,8 @@ class AuthCubit extends Cubit<AuthState> {
     if (state is! AuthAuthenticated) return;
     try {
       await _loadAuthenticatedState();
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Authentication refresh failed', error: e, stackTrace: st);
       if (isClosed) return;
       final latest = state;
       safeEmit(AuthError(e.toString()));

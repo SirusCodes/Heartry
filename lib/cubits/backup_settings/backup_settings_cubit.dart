@@ -4,6 +4,7 @@ import '../../models/sync_model/sync_models.dart';
 import '../../services/device_service.dart';
 import '../../services/sync_service.dart';
 import '../../services/sync_engine.dart';
+import '../../utils/app_logger.dart';
 import '../../utils/workmanager_helper.dart';
 import '../safe_emit_extension.dart';
 import 'backup_settings_state.dart';
@@ -41,7 +42,8 @@ class BackupSettingsCubit extends Cubit<BackupSettingsState> {
       }
       if (isClosed) return;
       safeEmit(BackupSettingsIdle(settings: settings));
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to refresh backup settings', error: e, stackTrace: st);
       if (isClosed) return;
       safeEmit(BackupSettingsError(message: e.toString(), settings: state.settings));
     }
@@ -70,7 +72,8 @@ class BackupSettingsCubit extends Cubit<BackupSettingsState> {
       }
       if (isClosed) return;
       safeEmit(BackupSettingsIdle(settings: updated));
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to update backup settings', error: e, stackTrace: st);
       if (isClosed) return;
       safeEmit(BackupSettingsError(message: e.toString(), settings: state.settings));
     }

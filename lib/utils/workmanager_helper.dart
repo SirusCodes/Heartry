@@ -17,6 +17,7 @@ import '../services/asset_sync_service.dart';
 import '../services/device_service.dart';
 import '../services/sync_service.dart';
 import '../services/sync_engine.dart';
+import 'app_logger.dart';
 
 const AndroidNotificationDetails androidNotificationDetails = AndroidNotificationDetails(
   'heartry_backup',
@@ -116,7 +117,7 @@ void callbackDispatcher() {
         await engine.syncNow();
         return true;
       } catch (e, st) {
-        log("Nightly sync failed: $e", error: e, stackTrace: st);
+        AppLogger.instance.error('Nightly sync failed', error: e, stackTrace: st);
         return false;
       } finally {
         await engine.dispose();
@@ -171,6 +172,7 @@ void callbackDispatcher() {
         notificationDetails: const NotificationDetails(android: androidNotificationDetails),
       );
     } catch (e, st) {
+      AppLogger.instance.error('Automatic backup failed', error: e, stackTrace: st);
       await FlutterLocalNotificationsPlugin().show(
         id: 0,
         title: "Backup failed",
@@ -178,13 +180,14 @@ void callbackDispatcher() {
         notificationDetails: const NotificationDetails(android: androidNotificationDetails),
       );
 
-      log("Backup failed: $e", error: e, stackTrace: st);
       return false;
     } finally {
       if (backupFile != null && backupFile.existsSync()) {
         try {
           await backupFile.delete();
-        } catch (_) {}
+        } catch (e, st) {
+          AppLogger.instance.error('Failed to remove temporary backup file', error: e, stackTrace: st);
+        }
       }
       container.dispose();
     }
