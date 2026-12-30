@@ -69,10 +69,7 @@ void main() {
       httpClient: MockClient((request) async {
         calls++;
         if (calls == 1) {
-          return http.Response(
-            jsonEncode({'error': 'RATE_LIMITED', 'message': 'Slow down', 'retryAfter': 7}),
-            429,
-          );
+          return http.Response(jsonEncode({'error': 'RATE_LIMITED', 'message': 'Slow down', 'retryAfter': 7}), 429);
         }
         return http.Response(jsonEncode({'ok': true}), 200);
       }),
@@ -208,14 +205,7 @@ void main() {
     ]);
 
     await Future<void>.delayed(Duration.zero);
-    expect(
-      delays,
-      const [
-        Duration(milliseconds: 10000),
-        Duration(milliseconds: 10500),
-        Duration(milliseconds: 11000),
-      ],
-    );
+    expect(delays, const [Duration(milliseconds: 10000), Duration(milliseconds: 10500), Duration(milliseconds: 11000)]);
 
     // Advance fake clock and release timers in scheduled order.
     for (final waiter in waiters) {

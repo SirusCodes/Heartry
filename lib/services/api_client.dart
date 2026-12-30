@@ -20,11 +20,8 @@ class ApiException implements Exception {
 }
 
 class RateLimitException extends ApiException {
-  const RateLimitException({
-    required super.message,
-    required this.retryAfter,
-    super.code = 'RATE_LIMITED',
-  }) : super(statusCode: 429);
+  const RateLimitException({required super.message, required this.retryAfter, super.code = 'RATE_LIMITED'})
+    : super(statusCode: 429);
 
   final Duration retryAfter;
 
