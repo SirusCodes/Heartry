@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../models/sync_model/sync_models.dart';
+import '../../services/auth_service.dart';
 
 sealed class AuthState extends Equatable {
   const AuthState();
@@ -19,6 +20,23 @@ class AuthLoading extends AuthState {
 
 class AuthUnauthenticated extends AuthState {
   const AuthUnauthenticated();
+}
+
+class AuthAccountSwitchRequired extends AuthState {
+  const AuthAccountSwitchRequired({
+    required this.previousUser,
+    required this.pendingResult,
+    required this.unsyncedPoemTitles,
+    required this.unsyncedTemplateTitles,
+  });
+
+  final LastSignedInUser previousUser;
+  final SyncLoginResult pendingResult;
+  final List<String> unsyncedPoemTitles;
+  final List<String> unsyncedTemplateTitles;
+
+  @override
+  List<Object?> get props => [previousUser, pendingResult, unsyncedPoemTitles, unsyncedTemplateTitles];
 }
 
 class AuthAuthenticated extends AuthState {

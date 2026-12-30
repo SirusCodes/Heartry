@@ -41,21 +41,18 @@ class _TemplatePushEntry {
 
 class SyncPushRunner {
   SyncPushRunner({
-    required SyncService apiClient,
+    required this._syncService,
     required AssetSyncService assetService,
     required SyncSettingsStore settingsStore,
-    required this._sharedPrefsProvider,
-  }) : _api = apiClient,
-       _assets = assetService,
+  }) : _assets = assetService,
        _settings = settingsStore;
 
   static const int _maxPushBatchSize = 50;
 
   final Database _db = locator<Database>();
-  final SyncService _api;
+  final SyncService _syncService;
   final AssetSyncService _assets;
   final SyncSettingsStore _settings;
-  final Future<SharedPreferences> Function() _sharedPrefsProvider;
 
   Future<void> pushDirtyRecords() async {
     final conflicts = await _db.getConflicts();
@@ -98,7 +95,7 @@ class SyncPushRunner {
     final prefsSyncedSeq = await _settings.getPrefsSyncedSeq();
     if (prefsLocalSeq > prefsSyncedSeq && !hasPrefsConflict) {
       capturedPrefsLocalSeq = prefsLocalSeq;
-      final prefs = await _sharedPrefsProvider();
+      final prefs = await SharedPreferences.getInstance();
       final localProfilePath = prefs.getString(SyncPrefKeys.profile);
       if (localProfilePath != null && localProfilePath.isNotEmpty) {
         final uploaded = await _assets.uploadProfileAvatar(localProfilePath);
@@ -149,7 +146,7 @@ class SyncPushRunner {
         sentPrefs = true;
       }
 
-      final res = await _api.pushChanges(poems: batchPoems, templates: batchTemplates, prefs: batchPrefs);
+      final res = await _syncService.pushChanges(poems: batchPoems, templates: batchTemplates, prefs: batchPrefs);
 
       for (final acc in res.accepted) {
         switch (acc.entityType) {

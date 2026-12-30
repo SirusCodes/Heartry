@@ -75,6 +75,7 @@ class FakeSyncService extends SyncService {
   /// Optional hook invoked right before returning a pull response.
   Future<void> Function(int cursor, bool reset)? onBeforePullResponse;
 
+  late final FakeApiClient apiClient = FakeApiClient(this);
   late final FakeDeviceService deviceService = FakeDeviceService(this);
 
   @override
@@ -121,21 +122,37 @@ class FakeSyncService extends SyncService {
     }
 
     final poems =
-        serverPoems.values.where((p) => reset ? p['isHardDeleted'] != true : (p['syncSeq'] as int) > cursor).toList()
+        serverPoems.values
+            .where((p) => (reset ? p['isHardDeleted'] != true : true) && (p['syncSeq'] as int) > cursor)
+            .toList()
           ..sort((a, b) => (a['syncSeq'] as int).compareTo(b['syncSeq'] as int));
     final templates =
-        serverTemplates.values.where((t) => reset ? t['deletedAt'] == null : (t['syncSeq'] as int) > cursor).toList()
+        serverTemplates.values
+            .where((t) => (reset ? t['deletedAt'] == null : true) && (t['syncSeq'] as int) > cursor)
+            .toList()
           ..sort((a, b) => (a['syncSeq'] as int).compareTo(b['syncSeq'] as int));
 
-    final prefs = serverPrefs != null && (reset || (serverPrefs!['syncSeq'] as int) > cursor) ? serverPrefs : null;
+    final prefs = serverPrefs != null && (serverPrefs!['syncSeq'] as int) > cursor ? serverPrefs : null;
+
+    final pagePoems = poems.take(limit).toList();
+    final pageTemplates = templates.take(limit).toList();
+    final hasMore = poems.length > limit || templates.length > limit;
+    final pageSeqs = <int>[
+      for (final p in pagePoems) p['syncSeq'] as int,
+      for (final t in pageTemplates) t['syncSeq'] as int,
+      if (prefs != null) prefs['syncSeq'] as int,
+    ];
+    final nextCursor = hasMore && pageSeqs.isNotEmpty
+        ? pageSeqs.reduce((a, b) => a > b ? a : b)
+        : serverSeq;
 
     return SyncPullResponse(
       resetRequired: false,
-      poems: poems.take(limit).map(SyncPoemRecord.fromJson).toList(),
-      templates: templates.take(limit).map(SyncTemplateRecord.fromJson).toList(),
+      poems: pagePoems.map(SyncPoemRecord.fromJson).toList(),
+      templates: pageTemplates.map(SyncTemplateRecord.fromJson).toList(),
       prefs: prefs != null ? SyncPrefsRecord.fromJson(prefs) : null,
-      nextCursor: serverSeq,
-      hasMore: poems.length > limit || templates.length > limit,
+      nextCursor: nextCursor,
+      hasMore: hasMore,
       serverSeq: serverSeq,
       backupSettings: backupSettings,
     );
@@ -250,6 +267,21 @@ class FakeSyncService extends SyncService {
 extension on SyncConflictItem {
   SyncConflictItem copyWithSyncId(String id) =>
       SyncConflictItem(entityType: entityType, syncId: id, serverRecord: serverRecord, status: status);
+}
+
+class FakeApiClient extends ApiClient {
+  FakeApiClient(this._fake) : super(tokenStore: InMemoryTokenStore());
+
+  final FakeSyncService _fake;
+
+  @override
+  Future<bool> hasSession() async => _fake.signedIn;
+
+  @override
+  Future<void> clearTokens() async {
+    _fake.clearTokensCalls++;
+    _fake.signedIn = false;
+  }
 }
 
 class FakeDeviceService extends DeviceService {

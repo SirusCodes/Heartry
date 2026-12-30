@@ -13,19 +13,20 @@ import '../../cubits/backup_settings/backup_settings_state.dart';
 import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../cubits/sync_engine/sync_engine_state.dart';
 import '../../database/config.dart';
+import '../../init_get_it.dart';
 import '../../models/config_model/config_model.dart';
 import '../../models/sync_model/sync_models.dart';
 import '../../providers/backup_restore_manager_provider.dart';
+import '../../services/auth_service.dart';
 import '../../utils/url_launcher_helper.dart';
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/constrained_width_container.dart';
 import '../../widgets/only_back_button_bottom_app_bar.dart';
 import '../about_screen/widgets/base_info_widget.dart';
 import '../sync_setup_screen/sync_setup_screen.dart';
+import 'account_switch_details_screen.dart';
 import 'sync_conflicts_screen.dart';
 import 'sync_screen_helpers.dart';
-
-enum _SignOutBackupAction { none, cloudSync, driveBackup }
 
 class SyncSettingsScreen extends ConsumerStatefulWidget {
   const SyncSettingsScreen({super.key});
@@ -42,12 +43,21 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
   bool _promptDriveSyncAfterSignIn = false;
   bool _hasSyncedAfterAuth = false;
   bool _isBackupDialogOpen = false;
-  bool _pendingSignOutAfterCloudSync = false;
+  bool _isAccountSwitchDialogOpen = false;
+  LastSignedInUser? _lastSignedInUser;
 
   @override
   void initState() {
     super.initState();
     _hasSyncedAfterAuth = context.read<AuthCubit>().state is AuthAuthenticated;
+    unawaited(_loadLastSignedInUser());
+  }
+
+  Future<void> _loadLastSignedInUser() async {
+    if (!locator.isRegistered<AuthService>()) return;
+    final lastUser = await locator<AuthService>().getLastSignedInUser();
+    if (!mounted) return;
+    setState(() => _lastSignedInUser = lastUser);
   }
 
   void _setCloudSyncEnabled(bool enableCloudSync) {
@@ -82,50 +92,91 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
     }
   }
 
-  void _onSyncEngineStateChanged(BuildContext context, SyncEngineState syncState) {
-    if (!_pendingSignOutAfterCloudSync) return;
-    if (syncState is SyncEngineError) {
-      _pendingSignOutAfterCloudSync = false;
-      showSyncSnackBar(
-        ScaffoldMessenger.of(context),
-        'Cloud sync failed. You are still signed in and local data was kept.',
-      );
-    } else if (syncState is SyncEngineIdle || syncState is SyncEngineHasConflicts) {
-      _pendingSignOutAfterCloudSync = false;
-      unawaited(context.read<AuthCubit>().signOut());
-    }
-  }
-
-  Future<void> _confirmAndSignOut(SyncBackupSettings backup) async {
-    final action = await showDialog<_SignOutBackupAction>(
+  Future<void> _signOut(SyncBackupSettings backup) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) =>
-          _SignOutDialog(cloudSyncEnabled: backup.cloudSyncEnabled, driveBackupEnabled: backup.driveBackupEnabled),
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded),
+        title: const Text('Sign out of Heartry?'),
+        content: const Text(
+          'Cloud sync and Google Drive backup will be stopped. '
+          'Your local poems, templates, and preferences will stay on this device.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Sign Out')),
+        ],
+      ),
     );
-    if (!mounted || action == null) return;
+    if (!mounted || confirmed != true) return;
 
     final authCubit = context.read<AuthCubit>();
     final syncEngineCubit = context.read<SyncEngineCubit>();
     final messenger = ScaffoldMessenger.of(context);
 
-    if (action == _SignOutBackupAction.cloudSync) {
-      _pendingSignOutAfterCloudSync = true;
-      await syncEngineCubit.syncNow();
-      return;
-    }
-
-    if (action == _SignOutBackupAction.driveBackup) {
-      final backedUp = await _runDriveBackupForSignOut();
-      if (!mounted) return;
-      if (!backedUp) {
-        showSyncSnackBar(messenger, 'Drive backup failed. You are still signed in and local data was kept.');
-        return;
+    if (backup.cloudSyncEnabled) {
+      try {
+        await syncEngineCubit.syncNow();
+        if (syncEngineCubit.state is SyncEngineError) {
+          showSyncSnackBar(messenger, 'Cloud sync failed. Unsynced changes stay on this device.');
+        }
+      } catch (_) {
+        showSyncSnackBar(messenger, 'Cloud sync failed. Unsynced changes stay on this device.');
       }
     }
 
+    if (backup.driveBackupEnabled && mounted) {
+      try {
+        final backedUp = await _runDriveBackupForSignOut();
+        if (!backedUp) {
+          showSyncSnackBar(messenger, 'Drive backup failed. Unsynced changes stay on this device.');
+        }
+      } catch (_) {
+        showSyncSnackBar(messenger, 'Drive backup failed. Unsynced changes stay on this device.');
+      }
+    }
+
+    // TODO: later move all the sync logic inside the cubit
     await authCubit.signOut();
   }
 
+  Future<void> _showAccountSwitchDialog(AuthAccountSwitchRequired switchState) async {
+    if (_isAccountSwitchDialogOpen || !mounted) return;
+    _isAccountSwitchDialogOpen = true;
+    final shouldSwitch = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => _AccountSwitchDialog(
+        previousUser: switchState.previousUser,
+        newUser: switchState.pendingResult.user,
+        unsyncedPoemTitles: switchState.unsyncedPoemTitles,
+        unsyncedTemplateTitles: switchState.unsyncedTemplateTitles,
+        onSeeDetails: () {
+          unawaited(
+            dialogContext.push(
+              AccountSwitchDetailsScreen.routePath,
+              extra: AccountSwitchDetailsArgs(
+                poemTitles: switchState.unsyncedPoemTitles,
+                templateTitles: switchState.unsyncedTemplateTitles,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    _isAccountSwitchDialogOpen = false;
+    if (!mounted) return;
+    final authCubit = context.read<AuthCubit>();
+    if (shouldSwitch == true) {
+      _promptDriveSyncAfterSignIn = true;
+      await authCubit.confirmAccountSwitch();
+    } else {
+      _promptDriveSyncAfterSignIn = false;
+      await authCubit.cancelAccountSwitch();
+    }
+  }
+
+  // TODO: when migrate to bloc. Move this logic in auth cubit itself
   Future<bool> _runDriveBackupForSignOut() async {
     await ref.read(backupManagerProvider.notifier).backup(forceBackup: true);
     final result = ref.read(backupManagerProvider);
@@ -140,8 +191,8 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
         title: Text(isCurrentDevice ? 'Remove this device?' : 'Remove device?'),
         content: Text(
           isCurrentDevice
-              ? 'Removing "${device.name}" will sign you out and clear local synced data on this device. '
-                    'Any unsynced changes may be lost.'
+              ? 'Removing "${device.name}" will sign you out and disable sync on this device until you add it again. '
+                    'Your local poems and templates will stay on this device.'
               : 'Removing "${device.name}" will disconnect it from your Heartry account and revoke its access.',
         ),
         actions: [
@@ -215,139 +266,155 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
     ref.listen(backupManagerProvider, _onBackupManagerUpdate);
 
     return MultiBlocListener(
-      listeners: [
-        BlocListener<BackupSettingsCubit, BackupSettingsState>(listener: _onBackupSettingsStateChanged),
-        BlocListener<SyncEngineCubit, SyncEngineState>(listener: _onSyncEngineStateChanged),
-      ],
+      listeners: [BlocListener<BackupSettingsCubit, BackupSettingsState>(listener: _onBackupSettingsStateChanged)],
       child: Scaffold(
-      body: SafeArea(
-        child: ConstrainedWidthContainer(
-          child: ListView(
-            children: [
-              const CScreenTitle(title: 'Backup & Sync'),
-              BlocConsumer<AuthCubit, AuthState>(
-                listener: (context, authState) {
-                  if (authState is AuthError) {
-                    _promptDriveSyncAfterSignIn = false;
-                    showSyncSnackBar(ScaffoldMessenger.of(context), authState.message);
-                  } else if (authState is AuthUnauthenticated) {
-                    _promptDriveSyncAfterSignIn = false;
-                    _hasSyncedAfterAuth = false;
-                  } else if (authState is AuthAuthenticated) {
-                    final backupSettingsCubit = context.read<BackupSettingsCubit>();
-                    if (_promptDriveSyncAfterSignIn) {
+        body: SafeArea(
+          child: ConstrainedWidthContainer(
+            child: ListView(
+              children: [
+                const CScreenTitle(title: 'Backup & Sync'),
+                BlocConsumer<AuthCubit, AuthState>(
+                  listener: (context, authState) {
+                    if (authState is AuthError) {
                       _promptDriveSyncAfterSignIn = false;
-                      _hasSyncedAfterAuth = true;
-                      unawaited(
-                        backupSettingsCubit.refresh().then((_) {
-                          if (!context.mounted) return;
-                          if (backupSettingsCubit.state.settings.cloudSyncEnabled) {
-                            unawaited(context.read<SyncEngineCubit>().setSyncEnabled(true));
-                          } else {
-                            unawaited(context.push('${SyncSetupScreen.routePath}?defaultCloudSyncOn=true'));
-                          }
-                        }),
-                      );
-                    } else if (!_hasSyncedAfterAuth) {
-                      _hasSyncedAfterAuth = true;
-                      if (backupSettingsCubit.state.settings.cloudSyncEnabled) {
-                        unawaited(context.read<SyncEngineCubit>().syncNow());
+                      showSyncSnackBar(ScaffoldMessenger.of(context), authState.message);
+                    } else if (authState is AuthAccountSwitchRequired) {
+                      unawaited(_showAccountSwitchDialog(authState));
+                    } else if (authState is AuthUnauthenticated) {
+                      _promptDriveSyncAfterSignIn = false;
+                      _hasSyncedAfterAuth = false;
+                      unawaited(_loadLastSignedInUser());
+                    } else if (authState is AuthAuthenticated) {
+                      final backupSettingsCubit = context.read<BackupSettingsCubit>();
+                      if (_promptDriveSyncAfterSignIn) {
+                        _promptDriveSyncAfterSignIn = false;
+                        _hasSyncedAfterAuth = true;
+                        unawaited(
+                          backupSettingsCubit.refresh().then((_) {
+                            if (!context.mounted) return;
+                            if (backupSettingsCubit.state.settings.cloudSyncEnabled) {
+                              unawaited(context.read<SyncEngineCubit>().setSyncEnabled(true));
+                            } else {
+                              unawaited(context.push('${SyncSetupScreen.routePath}?defaultCloudSyncOn=true'));
+                            }
+                          }),
+                        );
+                      } else if (!_hasSyncedAfterAuth) {
+                        _hasSyncedAfterAuth = true;
+                        if (backupSettingsCubit.state.settings.cloudSyncEnabled) {
+                          unawaited(context.read<SyncEngineCubit>().syncNow());
+                        }
                       }
                     }
-                  }
-                },
-                builder: (context, authState) {
-                  if (authState is AuthLoading || authState is AuthInitial) {
-                    return const Padding(
-                      padding: EdgeInsets.all(32.0),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
+                  },
+                  builder: (context, authState) {
+                    if (authState is AuthLoading || authState is AuthInitial) {
+                      return const Padding(
+                        padding: EdgeInsets.all(32.0),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
 
-                  if (authState is! AuthAuthenticated) {
-                    return BaseInfoWidget(
-                      title: 'SYNC',
-                      children: [
-                        ListTile(
-                          leading: const CircleAvatar(child: Icon(Icons.cloud_sync)),
-                          title: const Text('Sign in with Google to enable Heartry Cloud Sync'),
-                          subtitle: const Text(
-                            'Keep your poems, bin, custom templates, profile, '
-                            'and theme synced across devices. One Heartry '
-                            'account per device.',
-                          ),
-                          onTap: () {
-                            _promptDriveSyncAfterSignIn = true;
-                            context.read<AuthCubit>().signIn();
-                          },
-                        ),
-                        ListTile(
-                          title: const Text('Privacy Policy'),
-                          trailing: const Icon(Icons.open_in_new, size: 18),
-                          onTap: () => context.safeLaunchURL(
-                            'https://heartry.darshanrander.com/policy',
-                            name: 'Privacy Statement',
-                          ),
-                        ),
-                      ],
-                    );
-                  }
+                    if (authState is! AuthAuthenticated) {
+                      final lastUser = _lastSignedInUser;
+                      final lastUserLabel = lastUser == null
+                          ? null
+                          : (lastUser.displayName != null && lastUser.displayName!.trim().isNotEmpty)
+                          ? '${lastUser.displayName!} (${lastUser.email})'
+                          : lastUser.email;
 
-                  return BlocBuilder<BackupSettingsCubit, BackupSettingsState>(
-                    builder: (context, backupStateSnapshot) {
-                      final backup = backupStateSnapshot.settings;
-                      final isSavingBackupSettings = backupStateSnapshot is BackupSettingsSaving;
-                      final leaderDevice = authState.devices.where((d) => d.id == backup.backupDeviceId).firstOrNull;
-                      final isCurrentLeader = backup.backupDeviceId == authState.currentDeviceId;
-
-                      return Column(
+                      return BaseInfoWidget(
+                        title: 'SYNC',
                         children: [
-                          _AccountSection(user: authState.user, onSignOut: () => unawaited(_confirmAndSignOut(backup))),
-                          const SizedBox(height: 8),
-                          _SyncStatusSection(
-                            cloudSyncEnabled: backup.cloudSyncEnabled,
-                            isUpdatingCloudSync: isSavingBackupSettings,
-                            dateFmt: _dateFmt,
-                            onToggleCloudSync: _setCloudSyncEnabled,
-                            onSetupCloudSync: () => context.push(SyncSetupScreen.routePath),
-                            onSyncNow: () => context.read<SyncEngineCubit>().syncNow(),
-                            onOpenConflicts: () => context.push(SyncConflictsScreen.routePath),
+                          ListTile(
+                            leading: const CircleAvatar(child: Icon(Icons.cloud_sync)),
+                            title: const Text('Sign in with Google to enable Heartry Cloud Sync'),
+                            subtitle: const Text(
+                              'Keep your poems, bin, custom templates, profile, '
+                              'and theme synced across devices. One Heartry '
+                              'account per device.',
+                            ),
+                            onTap: () {
+                              _promptDriveSyncAfterSignIn = true;
+                              context.read<AuthCubit>().signIn();
+                            },
                           ),
-                          const SizedBox(height: 8),
-                          _DriveBackupSection(
-                            driveBackupEnabled: backup.driveBackupEnabled,
-                            isCurrentLeader: isCurrentLeader,
-                            leaderDeviceName: leaderDevice?.name,
-                            isUpdatingDriveBackup: isSavingBackupSettings,
-                            isBackingUp: backupState == BackupRestoreState.backingUp,
-                            configAsync: configAsync,
-                            dateFmt: _dateFmt,
-                            onToggleDriveBackup: (value) => unawaited(_setDriveBackupEnabled(value)),
-                            onBackupNow: () => ref.read(backupManagerProvider.notifier).backup(forceBackup: true),
-                          ),
-                          const SizedBox(height: 8),
-                          _ConnectedDevicesSection(
-                            devices: authState.devices,
-                            currentDeviceId: authState.currentDeviceId,
-                            backupSettings: backup,
-                            dateFmt: _dateFmt,
-                            onSetBackupDevice: (deviceId) =>
-                                context.read<BackupSettingsCubit>().update(backupDeviceId: deviceId),
-                            onRevokeDevice: (device) => unawaited(
-                              _confirmAndRevokeDevice(device, isCurrentDevice: device.id == authState.currentDeviceId),
+                          if (lastUserLabel != null)
+                            ListTile(
+                              leading: const Icon(Icons.history),
+                              title: const Text('Last account'),
+                              subtitle: Text(lastUserLabel),
+                            ),
+                          ListTile(
+                            title: const Text('Privacy Policy'),
+                            trailing: const Icon(Icons.open_in_new, size: 18),
+                            onTap: () => context.safeLaunchURL(
+                              'https://heartry.darshanrander.com/policy',
+                              name: 'Privacy Statement',
                             ),
                           ),
                         ],
                       );
-                    },
-                  );
-                },
-              ),
-            ],
+                    }
+
+                    return BlocBuilder<BackupSettingsCubit, BackupSettingsState>(
+                      builder: (context, backupStateSnapshot) {
+                        final backup = backupStateSnapshot.settings;
+                        final isSavingBackupSettings = backupStateSnapshot is BackupSettingsSaving;
+                        final leaderDevice = authState.devices.where((d) => d.id == backup.backupDeviceId).firstOrNull;
+                        final isCurrentLeader = backup.backupDeviceId == authState.currentDeviceId;
+
+                        return Column(
+                          children: [
+                            _AccountSection(user: authState.user, onSignOut: () => unawaited(_signOut(backup))),
+                            const SizedBox(height: 8),
+                            _SyncStatusSection(
+                              cloudSyncEnabled: backup.cloudSyncEnabled,
+                              isUpdatingCloudSync: isSavingBackupSettings,
+                              dateFmt: _dateFmt,
+                              onToggleCloudSync: _setCloudSyncEnabled,
+                              onSetupCloudSync: () => context.push(SyncSetupScreen.routePath),
+                              onSyncNow: () => context.read<SyncEngineCubit>().syncNow(),
+                              onOpenConflicts: () => context.push(SyncConflictsScreen.routePath),
+                            ),
+                            const SizedBox(height: 8),
+                            _DriveBackupSection(
+                              driveBackupEnabled: backup.driveBackupEnabled,
+                              isCurrentLeader: isCurrentLeader,
+                              leaderDeviceName: leaderDevice?.name,
+                              isUpdatingDriveBackup: isSavingBackupSettings,
+                              isBackingUp: backupState == BackupRestoreState.backingUp,
+                              configAsync: configAsync,
+                              dateFmt: _dateFmt,
+                              onToggleDriveBackup: (value) => unawaited(_setDriveBackupEnabled(value)),
+                              onBackupNow: () => ref.read(backupManagerProvider.notifier).backup(forceBackup: true),
+                            ),
+                            const SizedBox(height: 8),
+                            _ConnectedDevicesSection(
+                              devices: authState.devices,
+                              currentDeviceId: authState.currentDeviceId,
+                              backupSettings: backup,
+                              dateFmt: _dateFmt,
+                              onSetBackupDevice: (deviceId) =>
+                                  context.read<BackupSettingsCubit>().update(backupDeviceId: deviceId),
+                              onRevokeDevice: (device) => unawaited(
+                                _confirmAndRevokeDevice(
+                                  device,
+                                  isCurrentDevice: device.id == authState.currentDeviceId,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      bottomNavigationBar: isIOS ? const OnlyBackButtonBottomAppBar() : null,
+        bottomNavigationBar: isIOS ? const OnlyBackButtonBottomAppBar() : null,
       ),
     );
   }
@@ -602,57 +669,72 @@ class _ConnectedDevicesSection extends StatelessWidget {
   }
 }
 
-class _SignOutDialog extends StatelessWidget {
-  const _SignOutDialog({required this.cloudSyncEnabled, required this.driveBackupEnabled});
+class _AccountSwitchDialog extends StatelessWidget {
+  const _AccountSwitchDialog({
+    required this.previousUser,
+    required this.newUser,
+    required this.unsyncedPoemTitles,
+    required this.unsyncedTemplateTitles,
+    required this.onSeeDetails,
+  });
 
-  final bool cloudSyncEnabled;
-  final bool driveBackupEnabled;
+  final LastSignedInUser previousUser;
+  final SyncUser newUser;
+  final List<String> unsyncedPoemTitles;
+  final List<String> unsyncedTemplateTitles;
+  final VoidCallback onSeeDetails;
+
+  String _summaryText() {
+    final poemCount = unsyncedPoemTitles.length;
+    final templateCount = unsyncedTemplateTitles.length;
+    final parts = <String>[];
+    if (poemCount > 0) {
+      parts.add('$poemCount unsynced ${poemCount == 1 ? 'poem' : 'poems'}');
+    }
+    if (templateCount > 0) {
+      parts.add('$templateCount unsynced ${templateCount == 1 ? 'template' : 'templates'}');
+    }
+    return '${parts.join(' and ')} will be lost if you switch accounts. Nothing will be migrated.';
+  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final hasUnsynced = unsyncedPoemTitles.isNotEmpty || unsyncedTemplateTitles.isNotEmpty;
 
     return AlertDialog(
-      icon: const Icon(Icons.logout_rounded),
-      title: const Text('Sign out of Heartry?'),
+      icon: Icon(
+        hasUnsynced ? Icons.warning_amber_rounded : Icons.switch_account_outlined,
+        color: hasUnsynced ? colorScheme.error : colorScheme.primary,
+      ),
+      title: const Text('Switch Heartry account?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // TODO: Decide if we actually want to clear all the data or just stop sync and backup
-          const Text(
-            'Signing out will clear all local poems, templates, and preferences from this device. '
-            'Unsynced local data will be permanently erased.',
+          Text('Current local account: ${previousUser.email}\nNew account: ${newUser.primaryEmail}'),
+          const SizedBox(height: 12),
+          Text(
+            hasUnsynced ? _summaryText() : 'All poems and templates are synced. Nothing will be migrated — switching will clear local data on this device and set up the new account.',
           ),
-          const SizedBox(height: 16),
-          if (cloudSyncEnabled) ...[
-            FilledButton.icon(
-              icon: const Icon(Icons.cloud_upload_outlined),
-              label: const Text('Sync to Cloud & Sign Out'),
-              onPressed: () => Navigator.of(context).pop(_SignOutBackupAction.cloudSync),
-            ),
+          if (hasUnsynced) ...[
             const SizedBox(height: 8),
-          ],
-          if (driveBackupEnabled) ...[
-            FilledButton.tonalIcon(
-              icon: const Icon(Icons.add_to_drive_outlined),
-              label: const Text('Create Drive Backup & Sign Out'),
-              onPressed: () => Navigator.of(context).pop(_SignOutBackupAction.driveBackup),
+            TextButton.icon(
+              onPressed: onSeeDetails,
+              icon: const Icon(Icons.list_alt_outlined),
+              label: const Text('See details'),
             ),
-            const SizedBox(height: 8),
           ],
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colorScheme.error,
-              side: BorderSide(color: colorScheme.error),
-            ),
-            icon: const Icon(Icons.delete_forever_outlined),
-            label: const Text('Sign Out & Clear Local Data'),
-            onPressed: () => Navigator.of(context).pop(_SignOutBackupAction.none),
-          ),
         ],
       ),
-      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel'))],
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Switch & Clear Data'),
+        ),
+      ],
     );
   }
 }

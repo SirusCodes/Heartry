@@ -19,6 +19,7 @@ import '../screens/restore_screen/restore_preview_screen.dart';
 import '../screens/restore_screen/restore_screen.dart';
 import '../screens/settings_screen/settings_screen.dart';
 import '../screens/share_images_screen/share_images_screen.dart';
+import '../screens/sync_screen/account_switch_details_screen.dart';
 import '../screens/sync_screen/sync_conflict_detail_screen.dart';
 import '../screens/sync_screen/sync_conflicts_screen.dart';
 import '../screens/sync_screen/sync_settings_screen.dart';
@@ -123,6 +124,15 @@ final GoRouter goRouter = GoRouter(
         isOnboarding: state.uri.queryParameters['onboarding'] == 'true',
         defaultCloudSyncOn: state.uri.queryParameters['defaultCloudSyncOn'] == 'true',
       ),
+    ),
+    GoRoute(
+      path: AccountSwitchDetailsScreen.routePath,
+      builder: (context, state) {
+        final args = state.extra is AccountSwitchDetailsArgs
+            ? state.extra! as AccountSwitchDetailsArgs
+            : const AccountSwitchDetailsArgs(poemTitles: [], templateTitles: []);
+        return AccountSwitchDetailsScreen(poemTitles: args.poemTitles, templateTitles: args.templateTitles);
+      },
     ),
     GoRoute(path: SyncConflictsScreen.routePath, builder: (context, state) => const SyncConflictsScreen()),
     GoRoute(

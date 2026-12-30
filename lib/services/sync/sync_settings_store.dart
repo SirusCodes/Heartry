@@ -3,7 +3,7 @@ import '../../init_get_it.dart';
 import '../../models/sync_model/sync_models.dart';
 
 class SyncSettingsStore {
-  SyncSettingsStore({this._onRegisterWorkmanager, this._onUnregisterWorkmanager});
+  SyncSettingsStore();
 
   static const String cursorKey = 'lastSyncCursor';
   static const String lastSyncedAtKey = 'lastSyncedAt';
@@ -14,8 +14,6 @@ class SyncSettingsStore {
   static const String syncEnabledKey = 'syncEnabled';
 
   final Database _db = locator<Database>();
-  final Future<void> Function()? _onRegisterWorkmanager;
-  final Future<void> Function()? _onUnregisterWorkmanager;
 
   Future<int> getCursor() async {
     final raw = await _db.getSyncStateValue(cursorKey);
@@ -88,12 +86,5 @@ class SyncSettingsStore {
 
   Future<bool> isSyncEnabled() async => (await _db.getSyncStateValue(syncEnabledKey)) == '1';
 
-  Future<void> setSyncEnabled(bool enabled) async {
-    await _db.setSyncStateValue(syncEnabledKey, enabled ? '1' : '0');
-    if (enabled) {
-      await _onRegisterWorkmanager?.call();
-    } else {
-      await _onUnregisterWorkmanager?.call();
-    }
-  }
+  Future<void> setSyncEnabled(bool enabled) => _db.setSyncStateValue(syncEnabledKey, enabled ? '1' : '0');
 }

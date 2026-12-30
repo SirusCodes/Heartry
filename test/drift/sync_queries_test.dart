@@ -244,7 +244,7 @@ void main() {
     expect(row.isDirty, isFalse);
   });
 
-  test('clearAllLocalDataForSignOut wipes user data and templates', () async {
+  test('clearAllLocalDataForAccountSwitch wipes user data and templates', () async {
     await db.insertPoem(buildPoem(title: 'User Poem'));
     await db.setSyncStateValue(SyncPrefKeys.cursorKey, '42');
     await db.upsertConflict(
@@ -255,12 +255,76 @@ void main() {
       serverVersion: 1,
     );
 
-    await db.clearAllLocalDataForSignOut();
+    await db.clearAllLocalDataForAccountSwitch();
 
     expect(await db.getPoems(), isEmpty);
     expect(await db.getConflicts(), isEmpty);
     expect(await db.getSyncStateValue(SyncPrefKeys.cursorKey), isNull);
     expect(await db.getTemplates(), isEmpty);
+  });
+
+  test('getUnsyncedPoemsForSwitch and getUnsyncedTemplatesForSwitch exclude clean and deleted records', () async {
+    await db.insertPoem(buildPoem(title: 'Dirty Live', isDirty: true, isHardDeleted: false));
+    await db.into(db.poem).insert(
+          PoemCompanion.insert(
+            title: const Value('Clean Live'),
+            poem: 'Clean',
+            isDirty: const Value(false),
+            isHardDeleted: const Value(false),
+            serverVersion: const Value(1),
+          ),
+        );
+    await db.into(db.poem).insert(
+          PoemCompanion.insert(
+            title: const Value('Dirty Hard Deleted'),
+            poem: 'Deleted',
+            isDirty: const Value(true),
+            isHardDeleted: const Value(true),
+            serverVersion: const Value(1),
+          ),
+        );
+    await db.into(db.poem).insert(
+          PoemCompanion.insert(
+            title: const Value('Dirty Soft Deleted'),
+            poem: 'Trashed',
+            deletedAt: Value(DateTime.now().toUtc()),
+            isDirty: const Value(true),
+            isHardDeleted: const Value(false),
+            serverVersion: const Value(1),
+          ),
+        );
+
+    await db.insertTemplate(
+      const TemplateModel(
+        name: 'Dirty Template',
+        data: '{}',
+        isDefault: false,
+        serverVersion: 0,
+        isDirty: true,
+      ),
+    );
+    await db.into(db.templates).insert(
+          TemplatesCompanion.insert(
+            name: 'Clean Template',
+            data: '{}',
+            isDirty: const Value(false),
+            serverVersion: const Value(1),
+          ),
+        );
+    await db.into(db.templates).insert(
+          TemplatesCompanion.insert(
+            name: 'Deleted Template',
+            data: '{}',
+            isDirty: const Value(true),
+            deletedAt: Value(DateTime.now().toUtc()),
+          ),
+        );
+
+    final poems = await db.getUnsyncedPoemsForSwitch();
+    final templates = await db.getUnsyncedTemplatesForSwitch();
+
+    expect(poems.map((p) => p.title), ['Dirty Live']);
+    expect(templates.map((t) => t.name), ['Dirty Template']);
   });
 
   test(

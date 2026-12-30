@@ -6,17 +6,16 @@ import 'sync_settings_store.dart';
 
 class SyncPullRunner {
   SyncPullRunner({
-    required SyncService apiClient,
+    required this._syncService,
     required SyncSettingsStore settingsStore,
     required SyncEntityHandlers entityHandlers,
-  }) : _api = apiClient,
-       _settings = settingsStore,
+  }) : _settings = settingsStore,
        _handlers = entityHandlers;
 
   static const int _pageLimit = 50;
 
   final Database _db = locator<Database>();
-  final SyncService _api;
+  final SyncService _syncService;
   final SyncSettingsStore _settings;
   final SyncEntityHandlers _handlers;
 
@@ -27,7 +26,7 @@ class SyncPullRunner {
     final liveTemplateIds = <String>{};
 
     while (true) {
-      final page = await _api.pullChanges(cursor: cursor, limit: _pageLimit, reset: isResetPull);
+      final page = await _syncService.pullChanges(cursor: cursor, limit: _pageLimit, reset: isResetPull);
       await _settings.cacheBackupSettings(page.backupSettings);
 
       if (page.resetRequired) {

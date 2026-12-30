@@ -27,7 +27,7 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('heartry_asset_test_');
     api = FakeSyncService();
     service = AssetSyncService(
-      apiClient: api,
+      syncService: api,
       baseDirProvider: () async => tempDir,
       compressor: (bytes, {required maxWidth, required maxHeight, required quality}) async => bytes,
     );
@@ -110,7 +110,7 @@ void main() {
     var compressorCalls = 0;
 
     final compressingService = AssetSyncService(
-      apiClient: api,
+      syncService: api,
       baseDirProvider: () async => tempDir,
       compressor: (bytes, {required maxWidth, required maxHeight, required quality}) async {
         compressorCalls++;
@@ -127,7 +127,7 @@ void main() {
     expect(api.assetStore[smallerId], smaller);
 
     final skippingService = AssetSyncService(
-      apiClient: api,
+      syncService: api,
       baseDirProvider: () async => tempDir,
       compressor: (bytes, {required maxWidth, required maxHeight, required quality}) async => larger,
     );

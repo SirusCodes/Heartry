@@ -44,7 +44,12 @@ void main() {
   });
 
   AuthCubit buildAuthCubit() {
-    return AuthCubit(authService: authService, deviceService: harness.api.deviceService);
+    return AuthCubit(
+      apiClient: harness.api.apiClient,
+      authService: authService,
+      deviceService: harness.api.deviceService,
+      syncEngine: harness.engine,
+    );
   }
 
   group('AuthCubit', () {
@@ -121,6 +126,67 @@ void main() {
       await cubit.signOut();
       expect(authService.signOutCalls, 1);
       expect(cubit.state, const AuthUnauthenticated());
+      expect((await authService.getLastSignedInUser())?.id, 'u1');
+    });
+
+    test('Case 1 same account sign-in commits tokens without AuthAccountSwitchRequired', () async {
+      final cubit = buildAuthCubit();
+      addTearDown(cubit.close);
+
+      await cubit.signIn();
+      await cubit.signOut();
+
+      await cubit.signIn();
+      expect(cubit.state, isA<AuthAuthenticated>());
+      expect(authService.commitLoginTokensCalls, 2);
+    });
+
+    test('Case 2 different account emits AuthAccountSwitchRequired, cancel preserves data, confirm clears data', () async {
+      final cubit = buildAuthCubit();
+      addTearDown(cubit.close);
+
+      await cubit.signIn();
+      await harness.db.insertPoem(buildPoem(title: 'Unsynced Poem', isDirty: true));
+      await harness.db.insertTemplate(
+        const TemplateModel(
+          name: 'Unsynced Template',
+          data: '{}',
+          isDefault: false,
+          serverVersion: 0,
+          isDirty: true,
+        ),
+      );
+      await cubit.signOut();
+
+      // Switch to user u2
+      authService.userId = 'u2';
+      authService.email = 'bob@example.com';
+      authService.displayName = 'Bob';
+
+      await cubit.signIn();
+      expect(cubit.state, isA<AuthAccountSwitchRequired>());
+      final switchState = cubit.state as AuthAccountSwitchRequired;
+      expect(switchState.previousUser.id, 'u1');
+      expect(switchState.pendingResult.user.id, 'u2');
+      expect(switchState.unsyncedPoemTitles, ['Unsynced Poem']);
+      expect(switchState.unsyncedTemplateTitles, ['Unsynced Template']);
+      expect(authService.commitLoginTokensCalls, 1); // Not committed yet!
+
+      // Cancel preserves local data and previous user
+      await cubit.cancelAccountSwitch();
+      expect(cubit.state, const AuthUnauthenticated());
+      expect(authService.abortPendingLoginCalls, 1);
+      expect((await harness.db.getPoems()).map((p) => p.title), ['Unsynced Poem']);
+      expect((await authService.getLastSignedInUser())?.id, 'u1');
+
+      // Try again and confirm switch
+      await cubit.signIn();
+      expect(cubit.state, isA<AuthAccountSwitchRequired>());
+      await cubit.confirmAccountSwitch();
+      expect(cubit.state, isA<AuthAuthenticated>());
+      expect(authService.commitLoginTokensCalls, 2);
+      expect(await harness.db.getPoems(), isEmpty);
+      expect((await authService.getLastSignedInUser())?.id, 'u2');
     });
 
     test('linkAccount, unlinkAccount, revokeDevice (other & self) work cleanly', () async {
@@ -143,8 +209,10 @@ void main() {
       authed = cubit.state as AuthAuthenticated;
       expect(authed.devices, hasLength(1));
 
-      // Revoke current device triggers signOut
+      // Revoke current device disables sync and triggers signOut
+      await harness.engine.setSyncEnabled(true);
       await cubit.revokeDevice(authed.currentDeviceId);
+      expect(await harness.engine.isSyncEnabled(), isFalse);
       expect(cubit.state, const AuthUnauthenticated());
     });
 

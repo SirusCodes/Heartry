@@ -15,18 +15,14 @@ class SyncEntityHandlers {
   SyncEntityHandlers({
     required AssetSyncService assetService,
     required SyncSettingsStore settingsStore,
-    required this._sharedPrefsProvider,
     this._onPrefsApplied,
-    this._onThemePrefsApplied,
   }) : _assets = assetService,
        _settings = settingsStore;
 
   final Database _db = locator<Database>();
   final AssetSyncService _assets;
   final SyncSettingsStore _settings;
-  final Future<SharedPreferences> Function() _sharedPrefsProvider;
-  final void Function()? _onPrefsApplied;
-  final void Function()? _onThemePrefsApplied;
+  final void Function({required bool themeChanged})? _onPrefsApplied;
 
   Future<void> applyPulledPoem(SyncPoemRecord remote) async {
     final syncId = remote.syncId;
@@ -252,7 +248,7 @@ class SyncEntityHandlers {
   }
 
   Future<void> applyPulledPrefs(SyncPrefsRecord remote) async {
-    final prefs = await _sharedPrefsProvider();
+    final prefs = await SharedPreferences.getInstance();
     final localSeq = await _settings.getPrefsLocalSeq();
     final syncedSeq = await _settings.getPrefsSyncedSeq();
     final isDirty = localSeq > syncedSeq;
@@ -343,10 +339,7 @@ class SyncEntityHandlers {
     await _settings.markPrefsSynced(serverVersion, expectedLocalSeq: seq);
 
     final themeChanged = prevTheme != theme || prevAccent != accentColor;
-    _onPrefsApplied?.call();
-    if (themeChanged) {
-      _onThemePrefsApplied?.call();
-    }
+    _onPrefsApplied?.call(themeChanged: themeChanged);
   }
 
   Future<void> resolveConflict(SyncConflictModel conflict, ConflictResolution resolution) async {
@@ -492,7 +485,7 @@ class SyncEntityHandlers {
       }
       return;
     }
-    final prefs = await _sharedPrefsProvider();
+    final prefs = await SharedPreferences.getInstance();
     await writeRemotePrefsToSharedPrefs(prefs, server, serverVersion);
   }
 }

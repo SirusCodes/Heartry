@@ -14,12 +14,11 @@ import 'cubits/sync_engine/sync_engine_cubit.dart';
 import 'database/config.dart';
 import 'init_get_it.dart';
 import 'providers/theme_provider.dart';
-import 'providers/token_manager.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/device_service.dart';
-import 'services/sync_service.dart';
 import 'services/sync_engine.dart';
+import 'services/sync_service.dart';
 import 'utils/router.dart';
 import 'utils/theme.dart';
 import 'utils/workmanager_helper.dart';
@@ -51,12 +50,13 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
-  late final ApiClient _apiClient;
-  late final SyncService _syncApiClient;
+  late final SyncService _syncService;
   late final SyncEngine _syncEngine;
   late final BackupSettingsCubit _backupSettingsCubit;
   late final AuthCubit _authCubit;
   late final SyncEngineCubit _syncEngineCubit;
+  StreamSubscription<SyncPrefsAppliedEvent>? _prefsAppliedSub;
+  StreamSubscription<bool>? _syncEnabledSub;
   bool _wasAuthenticated = false;
 
   @override
@@ -64,40 +64,38 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    _apiClient = ApiClient(baseUrl: defaultSyncBaseUrl);
-    final deviceService = DeviceService(apiClient: _apiClient);
-    _syncApiClient = SyncService(apiClient: _apiClient);
-    final authService = AuthService(
-      tokenManager: ref.read(tokenManagerProvider),
-      apiClient: _apiClient,
-      deviceService: deviceService,
-    );
-    if (!locator.isRegistered<AuthService>()) {
-      locator.registerSingleton<AuthService>(authService);
-    }
-    _syncEngine = SyncEngine(
-      apiClient: _syncApiClient,
-      hasSession: _apiClient.hasSession,
-      onPrefsApplied: () {
-        if (!mounted) return;
-        ref.invalidate(configProvider);
-      },
-      onThemePrefsApplied: () {
-        if (!mounted) return;
+    final deviceService = locator<DeviceService>();
+    final authService = locator<AuthService>();
+    _syncService = locator<SyncService>();
+    _syncEngine = locator<SyncEngine>();
+    _prefsAppliedSub = _syncEngine.prefsAppliedStream.listen((event) {
+      if (!mounted) return;
+      ref.invalidate(configProvider);
+      if (event.themeChanged) {
         ref.invalidate(themeProvider);
-      },
-      onRegisterWorkmanager: registerSyncWorkmanager,
-      onUnregisterWorkmanager: unregisterSyncWorkmanager,
-    );
+      }
+    });
+    _syncEnabledSub = _syncEngine.syncEnabledStream.listen((enabled) {
+      if (enabled) {
+        unawaited(registerSyncWorkmanager());
+      } else {
+        unawaited(unregisterSyncWorkmanager());
+      }
+    });
     _syncEngineCubit = SyncEngineCubit(syncEngine: _syncEngine)..start();
     _backupSettingsCubit = BackupSettingsCubit(
-      api: _syncApiClient,
+      api: _syncService,
       syncEngine: _syncEngine,
       deviceService: deviceService,
       onEnableWorkmanager: registerSyncWorkmanager,
       onDisableWorkmanager: unregisterSyncWorkmanager,
     );
-    _authCubit = AuthCubit(authService: authService, deviceService: deviceService);
+    _authCubit = AuthCubit(
+      apiClient: locator<ApiClient>(),
+      authService: authService,
+      deviceService: deviceService,
+      syncEngine: _syncEngine,
+    );
 
     unawaited(_initSync());
   }
@@ -113,7 +111,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   }
 
   Future<void> _handleSignOutCleanup() async {
-    await _syncEngine.clearLocalDataForSignOut();
+    await _syncEngine.disableForSignOut();
     await unregisterSyncWorkmanager();
     await unregisterBackupWorkmanager();
     _backupSettingsCubit.reset();
@@ -144,10 +142,12 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_prefsAppliedSub?.cancel());
+    unawaited(_syncEnabledSub?.cancel());
     unawaited(_authCubit.close());
     unawaited(_backupSettingsCubit.close());
     unawaited(_syncEngineCubit.close());
-    unawaited(_syncEngine.dispose().whenComplete(_syncApiClient.close));
+    unawaited(_syncEngine.dispose().whenComplete(_syncService.close));
     super.dispose();
   }
 

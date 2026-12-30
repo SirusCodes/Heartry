@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../database/database.dart';
 import '../init_get_it.dart';
 import '../models/sync_model/sync_models.dart';
+import 'api_client.dart';
 import 'asset_sync_service.dart';
 import 'sync/sync_entity_handlers.dart';
 import 'sync/sync_pull_runner.dart';
@@ -15,43 +16,20 @@ import 'sync_service.dart';
 
 export 'sync/sync_types.dart' show ConflictResolution, SyncStatusKind, SyncStatusSnapshot;
 
+typedef SyncPrefsAppliedEvent = ({bool themeChanged});
+typedef UnsyncedAccountSwitchSummary = ({List<String> poemTitles, List<String> templateTitles});
+
 class SyncEngine {
-  SyncEngine({
-    required SyncService apiClient,
-    Future<bool> Function()? hasSession,
-    AssetSyncService? assetService,
-    Future<SharedPreferences> Function()? sharedPrefsProvider,
-    void Function()? onPrefsApplied,
-    void Function()? onThemePrefsApplied,
-    Future<void> Function()? onRegisterWorkmanager,
-    Future<void> Function()? onUnregisterWorkmanager,
-  }) : _hasSession = hasSession ?? (() async => true),
-       _assets = assetService ?? AssetSyncService(apiClient: apiClient),
-       _sharedPrefsProvider = sharedPrefsProvider ?? SharedPreferences.getInstance,
-       _onPrefsApplied = onPrefsApplied,
-       _onThemePrefsApplied = onThemePrefsApplied,
-       _settings = SyncSettingsStore(
-         onRegisterWorkmanager: onRegisterWorkmanager,
-         onUnregisterWorkmanager: onUnregisterWorkmanager,
-       ) {
+  SyncEngine({required this._syncService, required this._apiClient, AssetSyncService? assetService})
+    : _assets = assetService ?? AssetSyncService(syncService: _syncService),
+      _settings = SyncSettingsStore() {
     _handlers = SyncEntityHandlers(
       assetService: _assets,
       settingsStore: _settings,
-      sharedPrefsProvider: _sharedPrefsProvider,
-      onPrefsApplied: onPrefsApplied,
-      onThemePrefsApplied: onThemePrefsApplied,
+      onPrefsApplied: ({required bool themeChanged}) => _emitPrefsApplied(themeChanged: themeChanged),
     );
-    _pullRunner = SyncPullRunner(
-      apiClient: apiClient,
-      settingsStore: _settings,
-      entityHandlers: _handlers,
-    );
-    _pushRunner = SyncPushRunner(
-      apiClient: apiClient,
-      assetService: _assets,
-      settingsStore: _settings,
-      sharedPrefsProvider: _sharedPrefsProvider,
-    );
+    _pullRunner = SyncPullRunner(syncService: _syncService, settingsStore: _settings, entityHandlers: _handlers);
+    _pushRunner = SyncPushRunner(syncService: _syncService, assetService: _assets, settingsStore: _settings);
   }
 
   static const String cursorKey = SyncSettingsStore.cursorKey;
@@ -72,19 +50,22 @@ class SyncEngine {
   ];
 
   final Database _db = locator<Database>();
-  final Future<bool> Function() _hasSession;
+  final SyncService _syncService;
+  final ApiClient _apiClient;
   final AssetSyncService _assets;
-  final Future<SharedPreferences> Function() _sharedPrefsProvider;
-  final void Function()? _onPrefsApplied;
-  final void Function()? _onThemePrefsApplied;
   final SyncSettingsStore _settings;
   late final SyncEntityHandlers _handlers;
   late final SyncPullRunner _pullRunner;
   late final SyncPushRunner _pushRunner;
 
   final StreamController<SyncStatusSnapshot> _statusController = StreamController<SyncStatusSnapshot>.broadcast();
+  final StreamController<SyncPrefsAppliedEvent> _prefsAppliedController =
+      StreamController<SyncPrefsAppliedEvent>.broadcast();
+  final StreamController<bool> _syncEnabledController = StreamController<bool>.broadcast();
 
   Stream<SyncStatusSnapshot> get statusStream => _statusController.stream;
+  Stream<SyncPrefsAppliedEvent> get prefsAppliedStream => _prefsAppliedController.stream;
+  Stream<bool> get syncEnabledStream => _syncEnabledController.stream;
 
   bool _isSyncing = false;
   bool _hasQueuedRun = false;
@@ -100,6 +81,8 @@ class SyncEngine {
       queued.complete();
     }
     await _statusController.close();
+    await _prefsAppliedController.close();
+    await _syncEnabledController.close();
   }
 
   Future<void> markPrefsDirty() => _settings.markPrefsDirty();
@@ -114,21 +97,36 @@ class SyncEngine {
 
   Future<void> setSyncEnabled(bool enabled) async {
     await _settings.setSyncEnabled(enabled);
+    if (!_disposed && !_syncEnabledController.isClosed) {
+      _syncEnabledController.add(enabled);
+    }
     if (!enabled) {
       _emit(SyncStatusSnapshot(status: SyncStatusKind.disabled, lastSyncedAt: await getLastSyncedAt()));
     }
   }
 
-  Future<void> clearLocalDataForSignOut() async {
-    await _db.clearAllLocalDataForSignOut();
+  Future<UnsyncedAccountSwitchSummary> getUnsyncedSummaryForAccountSwitch() async {
+    final poems = await _db.getUnsyncedPoemsForSwitch();
+    final templates = await _db.getUnsyncedTemplatesForSwitch();
+    return (
+      poemTitles: poems.map((p) => p.title.trim().isEmpty ? 'Untitled poem' : p.title.trim()).toList(),
+      templateTitles: templates.map((t) => t.name.trim().isEmpty ? 'Untitled template' : t.name.trim()).toList(),
+    );
+  }
+
+  Future<void> clearLocalDataForAccountSwitch() async {
+    await _db.clearAllLocalDataForAccountSwitch();
     _assets.clearUploadedCache();
-    final prefs = await _sharedPrefsProvider();
+    final prefs = await SharedPreferences.getInstance();
     for (final key in _signOutSharedPrefKeys) {
       await prefs.remove(key);
     }
-    _onPrefsApplied?.call();
-    _onThemePrefsApplied?.call();
+    _emitPrefsApplied(themeChanged: true);
     _emit(const SyncStatusSnapshot(status: SyncStatusKind.disabled));
+  }
+
+  Future<void> disableForSignOut() async {
+    _emit(SyncStatusSnapshot(status: SyncStatusKind.disabled, lastSyncedAt: await getLastSyncedAt()));
   }
 
   Future<void> syncNow() {
@@ -148,7 +146,7 @@ class SyncEngine {
   Future<void> _runSyncCycle() async {
     if (_disposed) return;
 
-    if (!await _hasSession() || !await isSyncEnabled()) {
+    if (!await _apiClient.hasSession() || !await isSyncEnabled()) {
       _emit(const SyncStatusSnapshot(status: SyncStatusKind.disabled));
       return;
     }
@@ -228,7 +226,7 @@ class SyncEngine {
 
   Future<void> resolveConflict(SyncConflictModel conflict, ConflictResolution resolution) async {
     await _handlers.resolveConflict(conflict, resolution);
-    if (!_disposed && await _hasSession() && await isSyncEnabled()) {
+    if (!_disposed && await _apiClient.hasSession() && await isSyncEnabled()) {
       await syncNow();
     }
   }
@@ -236,6 +234,12 @@ class SyncEngine {
   void _emit(SyncStatusSnapshot snapshot) {
     if (!_disposed && !_statusController.isClosed) {
       _statusController.add(snapshot);
+    }
+  }
+
+  void _emitPrefsApplied({required bool themeChanged}) {
+    if (!_disposed && !_prefsAppliedController.isClosed) {
+      _prefsAppliedController.add((themeChanged: themeChanged));
     }
   }
 }

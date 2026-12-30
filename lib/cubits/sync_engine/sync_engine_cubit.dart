@@ -84,7 +84,7 @@ class SyncEngineCubit extends Cubit<SyncEngineState> {
   void resetForSignOut() {
     _debounceTimer?.cancel();
     _debounceTimer = null;
-    safeEmit(const SyncEngineDisabled());
+    safeEmit(SyncEngineDisabled(lastSyncedAt: state.lastSyncedAt, pendingConflicts: state.pendingConflicts));
   }
 
   Future<void> setSyncEnabled(bool enabled) async {

@@ -6,9 +6,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:googleapis/drive/v3.dart';
 import 'package:http/http.dart' as http;
 
+import '../init_get_it.dart';
 import '../services/sync_service.dart';
 
-final tokenManagerProvider = Provider<TokenManager>((_) => TokenManager());
+final tokenManagerProvider = Provider<TokenManager>(
+  (_) => locator.isRegistered<TokenManager>() ? locator<TokenManager>() : TokenManager(),
+);
 
 class TokenManager {
   TokenManager({String? baseUrl, this._httpClient}) : _uri = Uri.parse(baseUrl ?? defaultSyncBaseUrl);

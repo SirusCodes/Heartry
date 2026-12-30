@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
@@ -15,19 +16,19 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late SyncTestHarness harness;
   late int prefsAppliedCount;
+  late StreamSubscription<SyncPrefsAppliedEvent> prefsSub;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefsAppliedCount = 0;
-    harness = await SyncTestHarness.create(
-      prefix: 'heartry_sync_engine_',
-      onPrefsApplied: () async {
-        prefsAppliedCount++;
-      },
-    );
+    harness = await SyncTestHarness.create(prefix: 'heartry_sync_engine_');
+    prefsSub = harness.engine.prefsAppliedStream.listen((_) {
+      prefsAppliedCount++;
+    });
   });
 
   tearDown(() async {
+    await prefsSub.cancel();
     await harness.dispose();
   });
 
@@ -336,13 +337,13 @@ void main() {
     expect(prefsAppliedCount, 1);
   });
 
-  test('clearLocalDataForSignOut wipes DB and re-seeds default templates', () async {
+  test('clearLocalDataForAccountSwitch wipes DB and preserves onboarding flag', () async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(SyncPrefKeys.name, 'Alice');
     await prefs.setBool('hasCompletedOnboarding', true);
     await harness.db.insertPoem(buildPoem(title: 'Secret'));
 
-    await harness.engine.clearLocalDataForSignOut();
+    await harness.engine.clearLocalDataForAccountSwitch();
 
     expect(await harness.db.getPoems(), isEmpty);
     expect((await harness.db.getTemplates()).every((t) => t.isDefault), isTrue);
@@ -350,16 +351,55 @@ void main() {
     expect(prefs.getBool('hasCompletedOnboarding'), isTrue);
   });
 
-  test('leader-gates Drive backup, fails closed when offline with empty cache, and handles hour >= 2 delay', () async {
-    Future<bool> hasSession() async => harness.api.signedIn;
+  test('disableForSignOut keeps local data intact for Case 1 conflict detection', () async {
+    const syncId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9';
+    harness.api.signedIn = true;
+    await harness.engine.setSyncEnabled(true);
 
+    // Seed a synced poem at v1
+    harness.api.serverPoems[syncId] = buildServerPoem(
+      syncId: syncId,
+      title: 'Shared',
+      poem: 'v1',
+      version: 1,
+      syncSeq: 1,
+    );
+    await harness.engine.syncNow();
+
+    // Sign out without clearing local data
+    harness.api.signedIn = false;
+    await harness.engine.disableForSignOut();
+
+    // User edits poem locally while signed out
+    final localPoem = await harness.db.getPoemBySyncId(syncId);
+    expect(localPoem, isNotNull);
+    await harness.db.updatePoem(localPoem!.copyWith(poem: 'local offline edit', isDirty: true));
+
+    // User signs back in with the same account; server has v2
+    harness.api.signedIn = true;
+    harness.api.serverPoems[syncId] = buildServerPoem(
+      syncId: syncId,
+      title: 'Shared',
+      poem: 'remote v2',
+      version: 2,
+      syncSeq: 2,
+    );
+    await harness.engine.syncNow();
+
+    final conflicts = await harness.db.getConflicts();
+    expect(conflicts, hasLength(1));
+    expect(conflicts.first.syncId, syncId);
+    expect(conflicts.first.serverVersion, 2);
+  });
+
+  test('leader-gates Drive backup, fails closed when offline with empty cache, and handles hour >= 2 delay', () async {
     // Free user (not signed in): allowed
     harness.api.signedIn = false;
     expect(
       await shouldRunDriveBackup(
-        apiClient: harness.api,
+        syncService: harness.api,
+        apiClient: harness.api.apiClient,
         deviceService: harness.api.deviceService,
-        hasSession: hasSession,
       ),
       isTrue,
     );
@@ -369,9 +409,9 @@ void main() {
     harness.api.throwOnListDevices = true;
     expect(
       await shouldRunDriveBackup(
-        apiClient: harness.api,
+        syncService: harness.api,
+        apiClient: harness.api.apiClient,
         deviceService: harness.api.deviceService,
-        hasSession: hasSession,
       ),
       isFalse,
     );
@@ -381,9 +421,9 @@ void main() {
     harness.api.backupSettings = SyncBackupSettings(driveBackupEnabled: true, backupDeviceId: harness.api.deviceId);
     expect(
       await shouldRunDriveBackup(
-        apiClient: harness.api,
+        syncService: harness.api,
+        apiClient: harness.api.apiClient,
         deviceService: harness.api.deviceService,
-        hasSession: hasSession,
       ),
       isTrue,
     );
@@ -395,9 +435,9 @@ void main() {
     );
     expect(
       await shouldRunDriveBackup(
-        apiClient: harness.api,
+        syncService: harness.api,
+        apiClient: harness.api.apiClient,
         deviceService: harness.api.deviceService,
-        hasSession: hasSession,
       ),
       isFalse,
     );
@@ -406,9 +446,9 @@ void main() {
     harness.api.backupSettings = SyncBackupSettings(driveBackupEnabled: false, backupDeviceId: harness.api.deviceId);
     expect(
       await shouldRunDriveBackup(
-        apiClient: harness.api,
+        syncService: harness.api,
+        apiClient: harness.api.apiClient,
         deviceService: harness.api.deviceService,
-        hasSession: hasSession,
       ),
       isFalse,
     );
@@ -417,9 +457,9 @@ void main() {
     harness.api.throwOnListDevices = true;
     expect(
       await shouldRunDriveBackup(
-        apiClient: harness.api,
+        syncService: harness.api,
+        apiClient: harness.api.apiClient,
         deviceService: harness.api.deviceService,
-        hasSession: hasSession,
       ),
       isFalse,
     );

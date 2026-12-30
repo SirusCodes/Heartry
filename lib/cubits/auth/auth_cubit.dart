@@ -4,21 +4,29 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../services/device_service.dart';
+import '../../services/sync_engine.dart';
 import '../safe_emit_extension.dart';
 import 'auth_state.dart';
 
-export '../../services/auth_service.dart' show DeviceInfoRecord, GoogleIdTokenProvider;
+export '../../services/auth_service.dart' show DeviceInfoRecord, GoogleIdTokenProvider, LastSignedInUser;
 
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit({required this._authService, required this._deviceService}) : super(const AuthInitial());
+  AuthCubit({
+    required this._apiClient,
+    required this._authService,
+    required this._deviceService,
+    this._syncEngine,
+  }) : super(const AuthInitial());
 
+  final ApiClient _apiClient;
   final AuthService _authService;
   final DeviceService _deviceService;
+  final SyncEngine? _syncEngine;
 
   Future<void> init() async {
     safeEmit(const AuthLoading());
     try {
-      final hasSession = await _authService.hasSession();
+      final hasSession = await _apiClient.hasSession();
       if (isClosed) return;
       if (!hasSession) {
         safeEmit(const AuthUnauthenticated());
@@ -41,7 +49,7 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> signIn({String provider = 'google'}) async {
     safeEmit(const AuthLoading());
     try {
-      final result = await _authService.signIn(provider: provider);
+      final result = await _authService.signIn(provider: provider, persistTokens: false);
       if (isClosed) return;
       if (result == null) {
         safeEmit(
@@ -51,6 +59,30 @@ class AuthCubit extends Cubit<AuthState> {
         );
         return;
       }
+
+      final previousUser = await _authService.getLastSignedInUser();
+      if (isClosed) return;
+
+      if (previousUser != null && previousUser.id != result.syncResult.user.id) {
+        final summary =
+            await _syncEngine?.getUnsyncedSummaryForAccountSwitch() ??
+            (poemTitles: const <String>[], templateTitles: const <String>[]);
+        if (isClosed) return;
+        safeEmit(
+          AuthAccountSwitchRequired(
+            previousUser: previousUser,
+            pendingResult: result.syncResult,
+            unsyncedPoemTitles: summary.poemTitles,
+            unsyncedTemplateTitles: summary.templateTitles,
+          ),
+        );
+        return;
+      }
+
+      await _authService.commitLoginTokens(result.syncResult);
+      if (isClosed) return;
+      await _authService.saveLastSignedInUser(result.syncResult.user);
+      if (isClosed) return;
       await _loadAuthenticatedState();
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
@@ -60,6 +92,38 @@ class AuthCubit extends Cubit<AuthState> {
       }
     } catch (e) {
       safeEmit(AuthError(e.toString()));
+    }
+  }
+
+  Future<void> confirmAccountSwitch() async {
+    final current = state;
+    if (current is! AuthAccountSwitchRequired) return;
+    safeEmit(const AuthLoading());
+    try {
+      await _syncEngine?.clearLocalDataForAccountSwitch();
+      if (isClosed) return;
+      await _authService.commitLoginTokens(current.pendingResult);
+      if (isClosed) return;
+      await _authService.saveLastSignedInUser(current.pendingResult.user);
+      if (isClosed) return;
+      await _loadAuthenticatedState();
+    } catch (e) {
+      if (isClosed) return;
+      safeEmit(AuthError(e.toString()));
+      safeEmit(const AuthUnauthenticated());
+    }
+  }
+
+  Future<void> cancelAccountSwitch() async {
+    final current = state;
+    if (current is! AuthAccountSwitchRequired) return;
+    safeEmit(const AuthLoading());
+    try {
+      await _authService.abortPendingLogin(current.pendingResult.accessToken);
+    } finally {
+      if (!isClosed) {
+        safeEmit(const AuthUnauthenticated());
+      }
     }
   }
 
@@ -123,6 +187,7 @@ class AuthCubit extends Cubit<AuthState> {
       await _deviceService.revokeDevice(deviceId);
       if (isClosed) return;
       if (deviceId == current.currentDeviceId) {
+        await _syncEngine?.setSyncEnabled(false);
         await signOut();
         return;
       }
@@ -157,6 +222,8 @@ class AuthCubit extends Cubit<AuthState> {
     final devicesResult = await _deviceService.listDevices();
     if (isClosed) return;
     final deviceId = await _deviceService.getOrCreateDeviceId();
+    if (isClosed) return;
+    await _authService.saveLastSignedInUser(me.user);
     if (isClosed) return;
     safeEmit(
       AuthAuthenticated(

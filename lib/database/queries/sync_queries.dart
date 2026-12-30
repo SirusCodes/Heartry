@@ -25,6 +25,12 @@ abstract final class SyncEntityTypes {
   static const String prefs = 'prefs';
 }
 
+abstract final class SyncUserKeys {
+  static const String userId = 'lastSignedInUserId';
+  static const String email = 'lastSignedInUserEmail';
+  static const String displayName = 'lastSignedInUserName';
+}
+
 bool _sameEpochSecond(DateTime? a, DateTime? b) {
   if (a == null && b == null) return true;
   if (a == null || b == null) return false;
@@ -42,6 +48,13 @@ extension SyncQueries on Database {
 
   Future<List<TemplateModel>> getUnsyncedLocalTemplates() =>
       (select(templates)..where((t) => t.serverVersion.equals(0) & t.deletedAt.isNull())).get();
+
+  Future<List<PoemModel>> getUnsyncedPoemsForSwitch() => (select(
+    poem,
+  )..where((t) => t.isDirty.equals(true) & t.isHardDeleted.equals(false) & t.deletedAt.isNull())).get();
+
+  Future<List<TemplateModel>> getUnsyncedTemplatesForSwitch() =>
+      (select(templates)..where((t) => t.isDirty.equals(true) & t.deletedAt.isNull())).get();
 
   Future<PoemModel?> getPoemBySyncId(String syncId) =>
       (select(poem)..where((t) => t.syncId.equals(syncId))).getSingleOrNull();
@@ -335,8 +348,8 @@ extension SyncQueries on Database {
     });
   }
 
-  /// Clears all user data and sync metadata on sign-out, then re-seeds default templates.
-  Future<void> clearAllLocalDataForSignOut() async {
+  /// Clears all user data and sync metadata (e.g. when switching to a different account).
+  Future<void> clearAllLocalDataForAccountSwitch() async {
     await transaction(() async {
       await delete(poem).go();
       await delete(templates).go();

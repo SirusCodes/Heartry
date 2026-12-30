@@ -37,19 +37,19 @@ const _deleteBinName = "delete-bin-task";
 const _deleteBinTask = "deleteBin";
 
 Future<bool> shouldRunDriveBackup({
-  required SyncService apiClient,
+  required SyncService syncService,
+  required ApiClient apiClient,
   required DeviceService deviceService,
-  Future<bool> Function()? hasSession,
 }) async {
-  if (hasSession != null && !await hasSession()) {
+  if (!await apiClient.hasSession()) {
     return true; // Free Drive backup users unaffected
   }
 
   final localDeviceId = await deviceService.getOrCreateDeviceId();
   final engine = SyncEngine(
+    syncService: syncService,
     apiClient: apiClient,
-    hasSession: hasSession,
-    assetService: AssetSyncService(apiClient: apiClient),
+    assetService: AssetSyncService(syncService: syncService),
   );
 
   try {
@@ -102,15 +102,15 @@ void callbackDispatcher() {
     }
 
     if (task == _syncTask) {
-      final httpClient = ApiClient(baseUrl: defaultSyncBaseUrl);
-      final apiClient = SyncService(apiClient: httpClient);
+      final apiClient = ApiClient(baseUrl: defaultSyncBaseUrl);
+      final syncService = SyncService(apiClient: apiClient);
       final engine = SyncEngine(
+        syncService: syncService,
         apiClient: apiClient,
-        hasSession: httpClient.hasSession,
-        assetService: AssetSyncService(apiClient: apiClient),
+        assetService: AssetSyncService(syncService: syncService),
       );
       try {
-        if (!await httpClient.hasSession()) {
+        if (!await apiClient.hasSession()) {
           return true;
         }
         await engine.syncNow();
@@ -120,7 +120,7 @@ void callbackDispatcher() {
         return false;
       } finally {
         await engine.dispose();
-        httpClient.close();
+        apiClient.close();
       }
     }
 
@@ -129,18 +129,18 @@ void callbackDispatcher() {
     }
 
     // Leader-gated Google Drive backup when Cloud Sync is signed in
-    final httpClient = ApiClient(baseUrl: defaultSyncBaseUrl);
-    final apiClient = SyncService(apiClient: httpClient);
-    final deviceService = DeviceService(apiClient: httpClient);
+    final apiClient = ApiClient(baseUrl: defaultSyncBaseUrl);
+    final syncService = SyncService(apiClient: apiClient);
+    final deviceService = DeviceService(apiClient: apiClient);
     final bool allowed;
     try {
       allowed = await shouldRunDriveBackup(
+        syncService: syncService,
         apiClient: apiClient,
         deviceService: deviceService,
-        hasSession: httpClient.hasSession,
       );
     } finally {
-      httpClient.close();
+      apiClient.close();
     }
     if (!allowed) {
       log("Skipping Drive backup: disabled or handled by another device", name: "Backup");

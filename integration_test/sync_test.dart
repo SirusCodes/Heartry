@@ -16,6 +16,7 @@ import 'package:heartry/cubits/backup_settings/backup_settings_cubit.dart';
 import 'package:heartry/cubits/sync_engine/sync_engine_cubit.dart';
 import 'package:heartry/database/database.dart';
 import 'package:heartry/init_get_it.dart';
+import 'package:heartry/screens/sync_screen/account_switch_details_screen.dart';
 import 'package:heartry/screens/sync_screen/sync_conflict_detail_screen.dart';
 import 'package:heartry/screens/sync_screen/sync_conflicts_screen.dart';
 import 'package:heartry/screens/sync_screen/sync_settings_screen.dart';
@@ -133,27 +134,22 @@ void main() {
     addTearDown(api.close);
 
     final assetService = AssetSyncService(
-      apiClient: api,
+      syncService: api,
       baseDirProvider: () async => tempDir,
       compressor: (bytes, {required maxWidth, required maxHeight, required quality}) async => bytes,
     );
 
+    final apiClient = isLiveMode ? httpClient! : (api as FakeSyncService).apiClient;
     final engine = SyncEngine(
-      apiClient: api,
-      hasSession: isLiveMode ? httpClient!.hasSession : () async => (api as FakeSyncService).signedIn,
+      syncService: api,
+      apiClient: apiClient,
       assetService: assetService,
-      onRegisterWorkmanager: () async {},
-      onUnregisterWorkmanager: () async {},
     );
     addTearDown(engine.dispose);
 
     final deviceService = isLiveMode ? DeviceService(apiClient: httpClient) : (api as FakeSyncService).deviceService;
     final authService = isLiveMode
-        ? AuthService(
-            apiClient: httpClient,
-            deviceService: deviceService,
-            googleIdTokenProvider: fakeGoogleToken,
-          )
+        ? AuthService(apiClient: httpClient, deviceService: deviceService, googleIdTokenProvider: fakeGoogleToken)
         : FakeAuthService(api as FakeSyncService, googleIdTokenProvider: fakeGoogleToken);
 
     final backupSettingsCubit = BackupSettingsCubit(
@@ -165,10 +161,7 @@ void main() {
     );
     addTearDown(backupSettingsCubit.close);
 
-    final authCubit = AuthCubit(
-      authService: authService,
-      deviceService: deviceService,
-    );
+    final authCubit = AuthCubit(apiClient: apiClient, authService: authService, deviceService: deviceService);
     addTearDown(authCubit.close);
     await authCubit.init();
 
@@ -196,6 +189,15 @@ void main() {
             isOnboarding: state.uri.queryParameters['onboarding'] == 'true',
             defaultCloudSyncOn: state.uri.queryParameters['defaultCloudSyncOn'] == 'true',
           ),
+        ),
+        GoRoute(
+          path: AccountSwitchDetailsScreen.routePath,
+          builder: (_, state) {
+            final args = state.extra is AccountSwitchDetailsArgs
+                ? state.extra! as AccountSwitchDetailsArgs
+                : const AccountSwitchDetailsArgs(poemTitles: [], templateTitles: []);
+            return AccountSwitchDetailsScreen(poemTitles: args.poemTitles, templateTitles: args.templateTitles);
+          },
         ),
         GoRoute(path: SyncConflictsScreen.routePath, builder: (_, _) => const SyncConflictsScreen()),
         GoRoute(
@@ -332,9 +334,11 @@ void main() {
     final downloadedA = await api.downloadAsset(deviceAAssetId);
     expect(downloadedA, deviceAPngBytes);
     if (isLiveMode) {
-      final pulledTpl = (await api.pullChanges(cursor: 0, limit: 50, reset: true)).templates.firstWhere(
-        (t) => t.syncId == syncedTpl.syncId,
-      );
+      final pulledTpl = (await api.pullChanges(
+        cursor: 0,
+        limit: 50,
+        reset: true,
+      )).templates.firstWhere((t) => t.syncId == syncedTpl.syncId);
       final pulledData = jsonDecode(pulledTpl.dataJson) as Map<String, dynamic>;
       expect(pulledData['image_asset_id'], deviceAAssetId);
       expect(pulledData['image_base64'], isNull);
@@ -445,9 +449,11 @@ void main() {
     await syncCubit.syncNow();
     await tester.pumpAndSettle();
     if (isLiveMode) {
-      final serverPoem = (await api.pullChanges(cursor: 0, limit: 50, reset: true)).poems.firstWhere(
-        (p) => p.syncId == _deviceBPoemId,
-      );
+      final serverPoem = (await api.pullChanges(
+        cursor: 0,
+        limit: 50,
+        reset: true,
+      )).poems.firstWhere((p) => p.syncId == _deviceBPoemId);
       expect(serverPoem.title, 'Local Winner');
     } else {
       expect((api as FakeSyncService).serverPoems[_deviceBPoemId]!['title'], 'Local Winner');
@@ -483,12 +489,8 @@ void main() {
     expect((await db.getPoemBySyncId(_deviceBPoemId))!.title, 'Cloud Winner');
 
     // 9. Hard-delete / tombstone & purge flows
-    final toDeleteLocalId = await db.insertPoem(
-      buildPoem(title: 'To Hard Delete', poem: 'Tombstone body'),
-    );
-    final toPurgeLocalId = await db.insertPoem(
-      buildPoem(title: 'To Purge', poem: 'Purge body'),
-    );
+    final toDeleteLocalId = await db.insertPoem(buildPoem(title: 'To Hard Delete', poem: 'Tombstone body'));
+    final toPurgeLocalId = await db.insertPoem(buildPoem(title: 'To Purge', poem: 'Purge body'));
     await syncCubit.syncNow();
     await tester.pumpAndSettle();
 
@@ -501,9 +503,10 @@ void main() {
     expect((await db.getPoems()).any((p) => p.syncId == toDelete.syncId), isFalse);
     expect((await db.getBinPoems()).any((p) => p.syncId == toDelete.syncId), isFalse);
     if (isLiveMode) {
-      final tombstone = (await api.pullChanges(cursor: 0, limit: 50)).poems.firstWhere(
-        (p) => p.syncId == toDelete.syncId,
-      );
+      final tombstone = (await api.pullChanges(
+        cursor: 0,
+        limit: 50,
+      )).poems.firstWhere((p) => p.syncId == toDelete.syncId);
       expect(tombstone.isHardDeleted, isTrue);
       expect(tombstone.deletedAt, isNotNull);
     } else {
@@ -614,5 +617,146 @@ void main() {
     } else {
       expect((api as FakeSyncService).revokedDeviceIds, contains(_deviceBId));
     }
+  });
+
+  testWidgets('sign out preserves local data, Case 1 keeps offline edits, Case 2 shows details & cancel/confirm', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    if (locator.isRegistered<Database>()) {
+      await locator<Database>().close();
+    }
+    await locator.reset();
+    final db = Database(NativeDatabase.memory());
+    locator.registerSingleton<Database>(db);
+    addTearDown(() async {
+      if (locator.isRegistered<Database>()) {
+        await locator<Database>().close();
+      }
+      await locator.reset();
+    });
+
+    final api = FakeSyncService(signedIn: false);
+    final authService = FakeAuthService(api);
+    locator.registerSingleton<AuthService>(authService);
+    final engine = SyncEngine(syncService: api, apiClient: api.apiClient);
+    locator.registerSingleton<SyncEngine>(engine);
+    addTearDown(engine.dispose);
+
+    final authCubit = AuthCubit(
+      apiClient: api.apiClient,
+      authService: authService,
+      deviceService: api.deviceService,
+      syncEngine: engine,
+    );
+    addTearDown(authCubit.close);
+    await authCubit.init();
+    final backupCubit = BackupSettingsCubit(
+      api: api,
+      syncEngine: engine,
+      deviceService: api.deviceService,
+      onEnableWorkmanager: () async {},
+      onDisableWorkmanager: () async {},
+    );
+    addTearDown(backupCubit.close);
+    final syncCubit = SyncEngineCubit(syncEngine: engine, debounceDuration: const Duration(days: 1))..start();
+    addTearDown(syncCubit.close);
+
+    final router = GoRouter(
+      initialLocation: SyncSettingsScreen.routePath,
+      routes: [
+        GoRoute(path: SyncSettingsScreen.routePath, builder: (_, _) => const SyncSettingsScreen()),
+        GoRoute(
+          path: AccountSwitchDetailsScreen.routePath,
+          builder: (_, state) {
+            final args = state.extra is AccountSwitchDetailsArgs
+                ? state.extra! as AccountSwitchDetailsArgs
+                : const AccountSwitchDetailsArgs(poemTitles: [], templateTitles: []);
+            return AccountSwitchDetailsScreen(poemTitles: args.poemTitles, templateTitles: args.templateTitles);
+          },
+        ),
+        GoRoute(
+          path: SyncSetupScreen.routePath,
+          builder: (_, state) => SyncSetupScreen(
+            isOnboarding: state.uri.queryParameters['onboarding'] == 'true',
+            defaultCloudSyncOn: state.uri.queryParameters['defaultCloudSyncOn'] == 'true',
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: authCubit),
+            BlocProvider.value(value: backupCubit),
+            BlocProvider.value(value: syncCubit),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Sign in as Alice (u1)
+    await authCubit.signIn();
+    await tester.pumpAndSettle();
+    await db.insertPoem(
+      PoemModel(
+        title: 'Offline Draft',
+        poem: 'Kept after sign out',
+        poemRich: Delta()..insert('Kept after sign out\n'),
+        serverVersion: 0,
+        isDirty: true,
+        isHardDeleted: false,
+      ),
+    );
+
+    // Tap Sign Out and confirm in the dialog
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out of Heartry?'), findsOneWidget);
+    expect(find.textContaining('sync and Google Drive backup will be stopped'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign Out'));
+    await tester.pumpAndSettle();
+    expect(authCubit.state, isA<AuthUnauthenticated>());
+    expect(find.text('Last account'), findsOneWidget);
+    expect(find.textContaining('alice@example.com'), findsOneWidget);
+    expect((await db.getPoems()).map((p) => p.title), ['Offline Draft']);
+
+    // Case 2: attempt sign-in as Bob (u2)
+    authService.userId = 'u2';
+    authService.email = 'bob@example.com';
+    authService.displayName = 'Bob';
+    await authCubit.signIn();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Switch Heartry account?'), findsOneWidget);
+    expect(find.textContaining('1 unsynced poem'), findsOneWidget);
+
+    // Navigate to details page
+    await tester.tap(find.text('See details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unsynced Items'), findsOneWidget);
+    expect(find.text('Offline Draft'), findsOneWidget);
+
+    // Return to dialog and Cancel
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(authCubit.state, isA<AuthUnauthenticated>());
+    expect((await db.getPoems()).map((p) => p.title), ['Offline Draft']);
+    expect((await authService.getLastSignedInUser())?.id, 'u1');
+
+    // Attempt again and Confirm switch
+    await authCubit.signIn();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Switch & Clear Data'));
+    await tester.pumpAndSettle();
+    expect(authCubit.state, isA<AuthAuthenticated>());
+    expect(await db.getPoems(), isEmpty);
+    expect((await authService.getLastSignedInUser())?.id, 'u2');
   });
 }

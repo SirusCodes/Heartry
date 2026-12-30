@@ -9,6 +9,7 @@ class FakeAuthService extends AuthService {
 
   final FakeSyncService fakeApi;
 
+  String userId = 'u1';
   String email = 'alice@example.com';
   String displayName = 'Alice';
   String linkedEmail = 'alice.alt@example.com';
@@ -21,6 +22,8 @@ class FakeAuthService extends AuthService {
   Object? drivePermissionError;
 
   int signInCalls = 0;
+  int commitLoginTokensCalls = 0;
+  int abortPendingLoginCalls = 0;
   int signOutCalls = 0;
   int getMeCalls = 0;
   int linkCalls = 0;
@@ -29,15 +32,21 @@ class FakeAuthService extends AuthService {
   final List<String> unlinkedAccountIds = [];
 
   @override
-  Future<SignInResult?> signIn({String provider = 'google', DeviceInfoRecord? deviceInfo}) async {
+  Future<SignInResult?> signIn({
+    String provider = 'google',
+    DeviceInfoRecord? deviceInfo,
+    bool persistTokens = true,
+  }) async {
     signInCalls++;
     if (signInError != null) throw signInError!;
     if (onSignIn != null) {
       final result = onSignIn!();
-      if (result != null) fakeApi.signedIn = true;
+      if (result != null && persistTokens) fakeApi.signedIn = true;
       return result;
     }
-    fakeApi.signedIn = true;
+    if (persistTokens) {
+      fakeApi.signedIn = true;
+    }
     final now = DateTime.now().toUtc();
     if (fakeApi.accounts.isEmpty) {
       fakeApi.accounts.add(SyncAuthAccount(id: 'acc-1', provider: provider, email: email, createdAt: now));
@@ -57,7 +66,7 @@ class FakeAuthService extends AuthService {
         accessToken: 'acc',
         refreshToken: 'ref',
         expiresIn: 900,
-        user: SyncUser(id: 'u1', primaryEmail: email, displayName: displayName),
+        user: SyncUser(id: userId, primaryEmail: email, displayName: displayName),
         device: device,
         backupSettings: fakeApi.backupSettings,
       ),
@@ -65,7 +74,15 @@ class FakeAuthService extends AuthService {
   }
 
   @override
-  Future<bool> hasSession() async => fakeApi.signedIn;
+  Future<void> commitLoginTokens(SyncLoginResult result) async {
+    commitLoginTokensCalls++;
+    fakeApi.signedIn = true;
+  }
+
+  @override
+  Future<void> abortPendingLogin(String accessToken) async {
+    abortPendingLoginCalls++;
+  }
 
   @override
   Future<void> clearTokens() async {
@@ -88,7 +105,7 @@ class FakeAuthService extends AuthService {
         ? fakeApi.devices.first
         : SyncDevice(id: fakeApi.deviceId, name: 'Pixel 8', platform: 'android', lastSyncedSeq: 0, lastSeenAt: now);
     return SyncMeResult(
-      user: SyncUser(id: 'u1', primaryEmail: email, displayName: displayName),
+      user: SyncUser(id: userId, primaryEmail: email, displayName: displayName),
       authAccounts: fakeApi.accounts.isNotEmpty
           ? List.of(fakeApi.accounts)
           : [SyncAuthAccount(id: 'acc-1', provider: 'google', email: email, createdAt: now)],

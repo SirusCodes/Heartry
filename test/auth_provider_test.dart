@@ -43,12 +43,13 @@ void main() {
 
   group('AuthService & AuthCubit unauthenticated behavior', () {
     test('AuthService reports no session when token store is empty', () async {
+      final apiClient = ApiClient(tokenStore: InMemoryTokenStore());
       final authService = AuthService(
-        apiClient: ApiClient(tokenStore: InMemoryTokenStore()),
+        apiClient: apiClient,
         googleIdTokenProvider: () async => null,
       );
 
-      expect(await authService.hasSession(), isFalse);
+      expect(await apiClient.hasSession(), isFalse);
       final result = await authService.signIn();
       expect(result, isNull);
     });
@@ -57,7 +58,11 @@ void main() {
       final harness = await SyncTestHarness.create(prefix: 'heartry_auth_test_', api: FakeSyncService(signedIn: false));
       addTearDown(harness.dispose);
 
-      final cubit = AuthCubit(authService: FakeAuthService(harness.api), deviceService: harness.api.deviceService);
+      final cubit = AuthCubit(
+        apiClient: harness.api.apiClient,
+        authService: FakeAuthService(harness.api),
+        deviceService: harness.api.deviceService,
+      );
       addTearDown(cubit.close);
 
       await cubit.init();

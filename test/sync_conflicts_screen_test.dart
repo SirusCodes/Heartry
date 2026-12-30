@@ -42,8 +42,9 @@ void main() {
     locator.registerSingleton<Database>(db);
     final api = FakeSyncService(signedIn: false);
     engine = SyncEngine(
-      apiClient: api,
-      assetService: AssetSyncService(apiClient: api, baseDirProvider: () async => tempDir),
+      syncService: api,
+      apiClient: api.apiClient,
+      assetService: AssetSyncService(syncService: api, baseDirProvider: () async => tempDir),
     );
     cubit = SyncEngineCubit(syncEngine: engine, debounceDuration: const Duration(days: 1))..start();
   });

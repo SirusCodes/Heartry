@@ -18,7 +18,7 @@ typedef ImageCompressor = Future<Uint8List> Function(
 });
 
 class AssetSyncService {
-  AssetSyncService({required this._apiClient, Future<Directory> Function()? baseDirProvider, this._compressor})
+  AssetSyncService({required this._syncService, Future<Directory> Function()? baseDirProvider, this._compressor})
     : _baseDirProvider = baseDirProvider ?? getApplicationDocumentsDirectory;
 
   static const int maxAssetBytes = 5 * 1024 * 1024; // 5 MiB
@@ -30,7 +30,7 @@ class AssetSyncService {
 
   static final RegExp _assetIdPattern = RegExp(r'^[a-f0-9]{64}$');
 
-  final SyncService _apiClient;
+  final SyncService _syncService;
   final Future<Directory> Function() _baseDirProvider;
   final ImageCompressor? _compressor;
   final Set<String> _uploadedAssets = <String>{};
@@ -180,7 +180,7 @@ class AssetSyncService {
           await cacheFile.writeAsBytes(bytes, flush: true);
         }
         if (uploadToServer && !_uploadedAssets.contains(assetId)) {
-          await _apiClient.uploadAsset(assetId: assetId, bytes: bytes, contentType: mimeType, kind: 'template_bg');
+          await _syncService.uploadAsset(assetId: assetId, bytes: bytes, contentType: mimeType, kind: 'template_bg');
           _uploadedAssets.add(assetId);
         }
         map['image_asset_id'] = assetId;
@@ -241,7 +241,7 @@ class AssetSyncService {
     }
     if (!downloadMissing) return null;
 
-    final bytes = await _apiClient.downloadAsset(assetId);
+    final bytes = await _syncService.downloadAsset(assetId);
     final actualHash = _hashBytes(bytes);
     if (actualHash != assetId) {
       throw StateError('Downloaded asset hash mismatch for $assetId (got $actualHash)');
@@ -288,7 +288,7 @@ class AssetSyncService {
 
     final assetId = _hashBytes(bytes);
     if (!_uploadedAssets.contains(assetId)) {
-      await _apiClient.uploadAsset(assetId: assetId, bytes: bytes, contentType: mimeType, kind: 'profile');
+      await _syncService.uploadAsset(assetId: assetId, bytes: bytes, contentType: mimeType, kind: 'profile');
       _uploadedAssets.add(assetId);
     }
     return assetId;
