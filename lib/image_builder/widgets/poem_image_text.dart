@@ -190,7 +190,8 @@ class PoemTextPainter extends CustomPainter {
         oldDelegate.title != title ||
         oldDelegate.poet != poet ||
         oldDelegate.scale != scale ||
-        oldDelegate.color != color;
+        oldDelegate.color != color ||
+        oldDelegate.fontFamily != fontFamily;
   }
 
   @override

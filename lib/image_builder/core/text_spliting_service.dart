@@ -15,7 +15,7 @@ class TextSplittingService {
     required this.poem,
     required this.contentPadding,
     required TextStyle textStyle,
-  }) : _textStyle = DefaultTextStyle.of(context).style;
+  }) : _textStyle = DefaultTextStyle.of(context).style.merge(textStyle);
 
   final BuildContext context;
   final BoxConstraints constraints;
