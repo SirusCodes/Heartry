@@ -39,7 +39,7 @@ class SyncSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
-  static final DateFormat _dateFmt = DateFormat.yMMMEd().add_jm();
+  static final DateFormat _dateFmt = DateFormat.yMMMd();
 
   bool _promptDriveSyncAfterSignIn = false;
   bool _hasSyncedAfterAuth = false;

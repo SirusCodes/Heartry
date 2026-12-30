@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { createDb, type DrizzleDb } from "../db/client";
 import { assets, devices, poems, templates, userPrefs, users } from "../db/schema";
@@ -18,6 +18,7 @@ const MAX_ROW_BYTES = 1.5 * 1024 * 1024; // 1.5 MB safety margin under D1's 2 MB
 const MAX_PREFS_BYTES = 4096;
 const MAX_PULL_LIMIT = 100;
 const DEFAULT_PULL_LIMIT = 50;
+export const DEVICE_LAST_SEEN_STALE_MS = 60 * 60 * 1000; // 1 hour
 
 const byteEncoder = new TextEncoder();
 const byteDecoder = new TextDecoder();
@@ -141,7 +142,13 @@ async function updateDeviceWatermark(db: DrizzleDb, userId: string, deviceId: st
 			lastSeenAt: now,
 			lastSyncedSeq: sql`MAX(${devices.lastSyncedSeq}, ${seq})`,
 		})
-		.where(and(eq(devices.id, deviceId), eq(devices.userId, userId)));
+		.where(
+			and(
+				eq(devices.id, deviceId),
+				eq(devices.userId, userId),
+				or(lt(devices.lastSyncedSeq, seq), lt(devices.lastSeenAt, now - DEVICE_LAST_SEEN_STALE_MS)),
+			),
+		);
 }
 
 function validatePushPayload(data: PushBody): { error: HttpError } | { referencedAssetIds: Set<string> } {
