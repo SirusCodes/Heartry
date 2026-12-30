@@ -49,9 +49,8 @@ extension SyncQueries on Database {
   Future<List<TemplateModel>> getUnsyncedLocalTemplates() =>
       (select(templates)..where((t) => t.serverVersion.equals(0) & t.deletedAt.isNull())).get();
 
-  Future<List<PoemModel>> getUnsyncedPoemsForSwitch() => (select(
-    poem,
-  )..where((t) => t.isDirty.equals(true) & t.isHardDeleted.equals(false) & t.deletedAt.isNull())).get();
+  Future<List<PoemModel>> getUnsyncedPoemsForSwitch() =>
+      (select(poem)..where((t) => t.isDirty.equals(true) & t.isHardDeleted.equals(false) & t.deletedAt.isNull())).get();
 
   Future<List<TemplateModel>> getUnsyncedTemplatesForSwitch() =>
       (select(templates)..where((t) => t.isDirty.equals(true) & t.deletedAt.isNull())).get();

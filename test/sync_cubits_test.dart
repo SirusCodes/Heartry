@@ -141,53 +141,50 @@ void main() {
       expect(authService.commitLoginTokensCalls, 2);
     });
 
-    test('Case 2 different account emits AuthAccountSwitchRequired, cancel preserves data, confirm clears data', () async {
-      final cubit = buildAuthCubit();
-      addTearDown(cubit.close);
+    test(
+      'Case 2 different account emits AuthAccountSwitchRequired, cancel preserves data, confirm clears data',
+      () async {
+        final cubit = buildAuthCubit();
+        addTearDown(cubit.close);
 
-      await cubit.signIn();
-      await harness.db.insertPoem(buildPoem(title: 'Unsynced Poem', isDirty: true));
-      await harness.db.insertTemplate(
-        const TemplateModel(
-          name: 'Unsynced Template',
-          data: '{}',
-          isDefault: false,
-          serverVersion: 0,
-          isDirty: true,
-        ),
-      );
-      await cubit.signOut();
+        await cubit.signIn();
+        await harness.db.insertPoem(buildPoem(title: 'Unsynced Poem', isDirty: true));
+        await harness.db.insertTemplate(
+          const TemplateModel(name: 'Unsynced Template', data: '{}', isDefault: false, serverVersion: 0, isDirty: true),
+        );
+        await cubit.signOut();
 
-      // Switch to user u2
-      authService.userId = 'u2';
-      authService.email = 'bob@example.com';
-      authService.displayName = 'Bob';
+        // Switch to user u2
+        authService.userId = 'u2';
+        authService.email = 'bob@example.com';
+        authService.displayName = 'Bob';
 
-      await cubit.signIn();
-      expect(cubit.state, isA<AuthAccountSwitchRequired>());
-      final switchState = cubit.state as AuthAccountSwitchRequired;
-      expect(switchState.previousUser.id, 'u1');
-      expect(switchState.pendingResult.user.id, 'u2');
-      expect(switchState.unsyncedPoemTitles, ['Unsynced Poem']);
-      expect(switchState.unsyncedTemplateTitles, ['Unsynced Template']);
-      expect(authService.commitLoginTokensCalls, 1); // Not committed yet!
+        await cubit.signIn();
+        expect(cubit.state, isA<AuthAccountSwitchRequired>());
+        final switchState = cubit.state as AuthAccountSwitchRequired;
+        expect(switchState.previousUser.id, 'u1');
+        expect(switchState.pendingResult.user.id, 'u2');
+        expect(switchState.unsyncedPoemTitles, ['Unsynced Poem']);
+        expect(switchState.unsyncedTemplateTitles, ['Unsynced Template']);
+        expect(authService.commitLoginTokensCalls, 1); // Not committed yet!
 
-      // Cancel preserves local data and previous user
-      await cubit.cancelAccountSwitch();
-      expect(cubit.state, const AuthUnauthenticated());
-      expect(authService.abortPendingLoginCalls, 1);
-      expect((await harness.db.getPoems()).map((p) => p.title), ['Unsynced Poem']);
-      expect((await authService.getLastSignedInUser())?.id, 'u1');
+        // Cancel preserves local data and previous user
+        await cubit.cancelAccountSwitch();
+        expect(cubit.state, const AuthUnauthenticated());
+        expect(authService.abortPendingLoginCalls, 1);
+        expect((await harness.db.getPoems()).map((p) => p.title), ['Unsynced Poem']);
+        expect((await authService.getLastSignedInUser())?.id, 'u1');
 
-      // Try again and confirm switch
-      await cubit.signIn();
-      expect(cubit.state, isA<AuthAccountSwitchRequired>());
-      await cubit.confirmAccountSwitch();
-      expect(cubit.state, isA<AuthAuthenticated>());
-      expect(authService.commitLoginTokensCalls, 2);
-      expect(await harness.db.getPoems(), isEmpty);
-      expect((await authService.getLastSignedInUser())?.id, 'u2');
-    });
+        // Try again and confirm switch
+        await cubit.signIn();
+        expect(cubit.state, isA<AuthAccountSwitchRequired>());
+        await cubit.confirmAccountSwitch();
+        expect(cubit.state, isA<AuthAuthenticated>());
+        expect(authService.commitLoginTokensCalls, 2);
+        expect(await harness.db.getPoems(), isEmpty);
+        expect((await authService.getLastSignedInUser())?.id, 'u2');
+      },
+    );
 
     test('linkAccount, unlinkAccount, revokeDevice (other & self) work cleanly', () async {
       final cubit = buildAuthCubit();
@@ -273,33 +270,36 @@ void main() {
       expect(states, containsAllInOrder([isA<SyncEngineSyncing>(), isA<SyncEngineIdle>()]));
     });
 
-    test('resolveConflict emits SyncEngineError on missing conflict and preserves error state from watchConflicts', () async {
-      final cubit = SyncEngineCubit(syncEngine: harness.engine, debounceDuration: const Duration(days: 1))..start();
-      addTearDown(cubit.close);
+    test(
+      'resolveConflict emits SyncEngineError on missing conflict and preserves error state from watchConflicts',
+      () async {
+        final cubit = SyncEngineCubit(syncEngine: harness.engine, debounceDuration: const Duration(days: 1))..start();
+        addTearDown(cubit.close);
 
-      await cubit.resolveConflict(99999, ConflictResolution.keepLocal);
-      expect(cubit.state, isA<SyncEngineError>());
-      expect((cubit.state as SyncEngineError).message, isNotEmpty);
+        await cubit.resolveConflict(99999, ConflictResolution.keepLocal);
+        expect(cubit.state, isA<SyncEngineError>());
+        expect((cubit.state as SyncEngineError).message, isNotEmpty);
 
-      // Inserting a conflict while in error state should not clobber error status
-      final updatedCompleter = Completer<void>();
-      final sub = cubit.stream.listen((s) {
-        if (s.pendingConflicts.length == 1 && !updatedCompleter.isCompleted) {
-          updatedCompleter.complete();
-        }
-      });
-      addTearDown(sub.cancel);
+        // Inserting a conflict while in error state should not clobber error status
+        final updatedCompleter = Completer<void>();
+        final sub = cubit.stream.listen((s) {
+          if (s.pendingConflicts.length == 1 && !updatedCompleter.isCompleted) {
+            updatedCompleter.complete();
+          }
+        });
+        addTearDown(sub.cancel);
 
-      await harness.db.upsertConflict(
-        entityType: SyncEntityTypes.poem,
-        syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
-        localPayloadJson: '{}',
-        serverPayloadJson: '{}',
-        serverVersion: 1,
-      );
-      await updatedCompleter.future.timeout(const Duration(seconds: 5));
-      expect(cubit.state, isA<SyncEngineError>());
-    });
+        await harness.db.upsertConflict(
+          entityType: SyncEntityTypes.poem,
+          syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+          localPayloadJson: '{}',
+          serverPayloadJson: '{}',
+          serverVersion: 1,
+        );
+        await updatedCompleter.future.timeout(const Duration(seconds: 5));
+        expect(cubit.state, isA<SyncEngineError>());
+      },
+    );
 
     test('does not fire debounce sync when disabled and resetForSignOut clears state', () async {
       harness.api.signedIn = true;

@@ -265,7 +265,9 @@ void main() {
 
   test('getUnsyncedPoemsForSwitch and getUnsyncedTemplatesForSwitch exclude clean and deleted records', () async {
     await db.insertPoem(buildPoem(title: 'Dirty Live', isDirty: true, isHardDeleted: false));
-    await db.into(db.poem).insert(
+    await db
+        .into(db.poem)
+        .insert(
           PoemCompanion.insert(
             title: const Value('Clean Live'),
             poem: 'Clean',
@@ -274,7 +276,9 @@ void main() {
             serverVersion: const Value(1),
           ),
         );
-    await db.into(db.poem).insert(
+    await db
+        .into(db.poem)
+        .insert(
           PoemCompanion.insert(
             title: const Value('Dirty Hard Deleted'),
             poem: 'Deleted',
@@ -283,7 +287,9 @@ void main() {
             serverVersion: const Value(1),
           ),
         );
-    await db.into(db.poem).insert(
+    await db
+        .into(db.poem)
+        .insert(
           PoemCompanion.insert(
             title: const Value('Dirty Soft Deleted'),
             poem: 'Trashed',
@@ -295,15 +301,11 @@ void main() {
         );
 
     await db.insertTemplate(
-      const TemplateModel(
-        name: 'Dirty Template',
-        data: '{}',
-        isDefault: false,
-        serverVersion: 0,
-        isDirty: true,
-      ),
+      const TemplateModel(name: 'Dirty Template', data: '{}', isDefault: false, serverVersion: 0, isDirty: true),
     );
-    await db.into(db.templates).insert(
+    await db
+        .into(db.templates)
+        .insert(
           TemplatesCompanion.insert(
             name: 'Clean Template',
             data: '{}',
@@ -311,7 +313,9 @@ void main() {
             serverVersion: const Value(1),
           ),
         );
-    await db.into(db.templates).insert(
+    await db
+        .into(db.templates)
+        .insert(
           TemplatesCompanion.insert(
             name: 'Deleted Template',
             data: '{}',

@@ -251,11 +251,7 @@ class AuthService {
       return null;
     }
     final displayName = await db.getSyncStateValue(SyncUserKeys.displayName);
-    return (
-      id: id,
-      email: email,
-      displayName: (displayName == null || displayName.isEmpty) ? null : displayName,
-    );
+    return (id: id, email: email, displayName: (displayName == null || displayName.isEmpty) ? null : displayName);
   }
 
   Future<void> saveLastSignedInUser(SyncUser user) async {

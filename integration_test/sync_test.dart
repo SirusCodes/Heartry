@@ -140,11 +140,7 @@ void main() {
     );
 
     final apiClient = isLiveMode ? httpClient! : (api as FakeSyncService).apiClient;
-    final engine = SyncEngine(
-      syncService: api,
-      apiClient: apiClient,
-      assetService: assetService,
-    );
+    final engine = SyncEngine(syncService: api, apiClient: apiClient, assetService: assetService);
     addTearDown(engine.dispose);
 
     final deviceService = isLiveMode ? DeviceService(apiClient: httpClient) : (api as FakeSyncService).deviceService;

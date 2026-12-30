@@ -101,10 +101,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     try {
       String? grantedEmail;
       if (targetDriveBackup) {
-        final permission = await requestDrivePermissionWithSnackBar(
-          messenger: messenger,
-          isMounted: () => mounted,
-        );
+        final permission = await requestDrivePermissionWithSnackBar(messenger: messenger, isMounted: () => mounted);
         if (!mounted) return;
         if (!permission.granted) {
           setState(() => _isSubmitting = false);
@@ -122,10 +119,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
         _enableDriveBackup = targetDriveBackup;
       });
 
-      await backupSettingsCubit.update(
-        cloudSyncEnabled: targetCloudSync,
-        driveBackupEnabled: targetDriveBackup,
-      );
+      await backupSettingsCubit.update(cloudSyncEnabled: targetCloudSync, driveBackupEnabled: targetDriveBackup);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -209,81 +203,81 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     return BlocListener<BackupSettingsCubit, BackupSettingsState>(
       listener: (_, state) => unawaited(_onBackupSettingsStateChanged(state)),
       child: Scaffold(
-      appBar: widget.isOnboarding
-          ? null
-          : AppBar(
-              leading: IconButton(
-                icon: const Icon(Icons.close),
-                tooltip: 'Close',
-                onPressed: _isSubmitting ? null : _dismissNonOnboarding,
+        appBar: widget.isOnboarding
+            ? null
+            : AppBar(
+                leading: IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Close',
+                  onPressed: _isSubmitting ? null : _dismissNonOnboarding,
+                ),
               ),
-            ),
-      body: SafeArea(
-        child: ConstrainedWidthContainer(
-          maxWidth: 600,
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Icon(Icons.cloud_done_outlined, size: 64, color: colorScheme.primary),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Set up Backup & Sync',
-                          style: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Choose how you would like to keep your poems safe. You can change these anytime in Settings.',
-                          style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
-                        if (widget.isOnboarding) ...[const _DriveRestoreBanner(), const SizedBox(height: 16)],
-                        _SetupOptionCard(
-                          icon: Icons.cloud_sync_outlined,
-                          title: 'Heartry Cloud Sync',
-                          subtitle: 'Sync poems, templates, and settings across devices. No Google Drive permission needed.',
-                          selected: _enableCloudSync,
-                          enabled: !_isSubmitting,
-                          onChanged: (value) => setState(() => _enableCloudSync = value),
-                        ),
-                        const SizedBox(height: 12),
-                        _SetupOptionCard(
-                          icon: Icons.add_to_drive_outlined,
-                          title: 'Google Drive Backup',
-                          subtitle: widget.isOnboarding
-                              ? 'Back up snapshots and restore previous work from your Google Drive. Will ask for Google Drive permission.'
-                              : 'Back up snapshots to your Google Drive. Will ask for Google Drive permission.',
-                          selected: _enableDriveBackup,
-                          enabled: !_isSubmitting,
-                          onChanged: (value) => setState(() => _enableDriveBackup = value),
-                        ),
-                      ],
+        body: SafeArea(
+          child: ConstrainedWidthContainer(
+            maxWidth: 600,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Icon(Icons.cloud_done_outlined, size: 64, color: colorScheme.primary),
+                          const SizedBox(height: 20),
+                          Text(
+                            'Set up Backup & Sync',
+                            style: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Choose how you would like to keep your poems safe. You can change these anytime in Settings.',
+                            style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 24),
+                          if (widget.isOnboarding) ...[const _DriveRestoreBanner(), const SizedBox(height: 16)],
+                          _SetupOptionCard(
+                            icon: Icons.cloud_sync_outlined,
+                            title: 'Heartry Cloud Sync',
+                            subtitle: 'Sync poems, templates, and settings across devices. No Google Drive permission needed.',
+                            selected: _enableCloudSync,
+                            enabled: !_isSubmitting,
+                            onChanged: (value) => setState(() => _enableCloudSync = value),
+                          ),
+                          const SizedBox(height: 12),
+                          _SetupOptionCard(
+                            icon: Icons.add_to_drive_outlined,
+                            title: 'Google Drive Backup',
+                            subtitle: widget.isOnboarding
+                                ? 'Back up snapshots and restore previous work from your Google Drive. Will ask for Google Drive permission.'
+                                : 'Back up snapshots to your Google Drive. Will ask for Google Drive permission.',
+                            selected: _enableDriveBackup,
+                            enabled: !_isSubmitting,
+                            onChanged: (value) => setState(() => _enableDriveBackup = value),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _isSubmitting ? null : _onContinue,
-                child: _isSubmitting
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Continue'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(onPressed: _isSubmitting ? null : _onSkip, child: const Text('Skip for now')),
-            ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _isSubmitting ? null : _onContinue,
+                  child: _isSubmitting
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Continue'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(onPressed: _isSubmitting ? null : _onSkip, child: const Text('Skip for now')),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

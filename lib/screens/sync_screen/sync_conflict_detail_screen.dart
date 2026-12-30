@@ -181,107 +181,107 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
       listener: _onSyncEngineStateChanged,
       child: Scaffold(
         appBar: AppBar(title: Text('Resolve $entityLabel Conflict')),
-      body: SafeArea(
-        child: ConstrainedWidthContainer(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (isPurged) ...[
-                Card(
-                  color: colorScheme.errorContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.delete_sweep_outlined, color: colorScheme.onErrorContainer),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'This item was deleted and purged from the cloud after 30 days. '
-                            'You can restore your local copy as a new item or discard it.',
-                            style: TextStyle(color: colorScheme.onErrorContainer),
+        body: SafeArea(
+          child: ConstrainedWidthContainer(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (isPurged) ...[
+                  Card(
+                    color: colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.delete_sweep_outlined, color: colorScheme.onErrorContainer),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'This item was deleted and purged from the cloud after 30 days. '
+                              'You can restore your local copy as a new item or discard it.',
+                              style: TextStyle(color: colorScheme.onErrorContainer),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final localCard = _VersionPreviewCard(
+                        label: 'Local Version (This Device)',
+                        entityType: conflict.entityType,
+                        payload: local,
+                        otherPayload: isPurged ? null : server,
+                        dateFmt: _dateFmt,
+                      );
+                      final cloudCard = _VersionPreviewCard(
+                        label: 'Cloud Version (Server)',
+                        entityType: conflict.entityType,
+                        payload: server,
+                        otherPayload: isPurged ? null : local,
+                        dateFmt: _dateFmt,
+                        isPurged: isPurged,
+                      );
+
+                      if (constraints.maxWidth > 700) {
+                        return SingleChildScrollView(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: localCard),
+                              const SizedBox(width: 12),
+                              Expanded(child: cloudCard),
+                            ],
+                          ),
+                        );
+                      }
+                      return ListView(children: [localCard, const SizedBox(height: 16), cloudCard]);
+                    },
                   ),
                 ),
                 const SizedBox(height: 12),
-              ],
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final localCard = _VersionPreviewCard(
-                      label: 'Local Version (This Device)',
-                      entityType: conflict.entityType,
-                      payload: local,
-                      otherPayload: isPurged ? null : server,
-                      dateFmt: _dateFmt,
-                    );
-                    final cloudCard = _VersionPreviewCard(
-                      label: 'Cloud Version (Server)',
-                      entityType: conflict.entityType,
-                      payload: server,
-                      otherPayload: isPurged ? null : local,
-                      dateFmt: _dateFmt,
-                      isPurged: isPurged,
-                    );
-
-                    if (constraints.maxWidth > 700) {
-                      return SingleChildScrollView(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: localCard),
-                            const SizedBox(width: 12),
-                            Expanded(child: cloudCard),
-                          ],
-                        ),
-                      );
-                    }
-                    return ListView(children: [localCard, const SizedBox(height: 16), cloudCard]);
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (_resolving) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.end,
-                children: isPurged
-                    ? [
-                        OutlinedButton(
-                          onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepCloud),
-                          child: const Text('Discard local'),
-                        ),
-                        FilledButton(
-                          onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepLocal),
-                          child: const Text('Restore as new'),
-                        ),
-                      ]
-                    : [
-                        OutlinedButton(
-                          onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepLocal),
-                          child: const Text('Keep Local'),
-                        ),
-                        FilledButton.tonal(
-                          onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepCloud),
-                          child: const Text('Keep Cloud'),
-                        ),
-                        if (!isPrefs)
-                          FilledButton(
-                            onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepBoth),
-                            child: const Text('Keep Both'),
+                if (_resolving) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
+                  children: isPurged
+                      ? [
+                          OutlinedButton(
+                            onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepCloud),
+                            child: const Text('Discard local'),
                           ),
-                      ],
-              ),
-            ],
+                          FilledButton(
+                            onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepLocal),
+                            child: const Text('Restore as new'),
+                          ),
+                        ]
+                      : [
+                          OutlinedButton(
+                            onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepLocal),
+                            child: const Text('Keep Local'),
+                          ),
+                          FilledButton.tonal(
+                            onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepCloud),
+                            child: const Text('Keep Cloud'),
+                          ),
+                          if (!isPrefs)
+                            FilledButton(
+                              onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepBoth),
+                              child: const Text('Keep Both'),
+                            ),
+                        ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

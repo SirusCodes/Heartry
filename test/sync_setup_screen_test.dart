@@ -73,11 +73,7 @@ class _FakeAuthCubit extends MockCubit<AuthState> implements AuthCubit {
 
 class _FakeBackupSettingsCubit extends MockCubit<BackupSettingsState> implements BackupSettingsCubit {
   _FakeBackupSettingsCubit(this._auth) {
-    whenListen(
-      this,
-      _controller.stream,
-      initialState: BackupSettingsIdle(settings: _auth.initialSettings),
-    );
+    whenListen(this, _controller.stream, initialState: BackupSettingsIdle(settings: _auth.initialSettings));
   }
 
   final _FakeAuthCubit _auth;

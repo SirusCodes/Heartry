@@ -122,10 +122,7 @@ class SyncTestHarness {
   final SyncEngine engine;
   final Directory tempDir;
 
-  static Future<SyncTestHarness> create({
-    String prefix = 'heartry_sync_test_',
-    FakeSyncService? api,
-  }) async {
+  static Future<SyncTestHarness> create({String prefix = 'heartry_sync_test_', FakeSyncService? api}) async {
     final tempDir = await Directory.systemTemp.createTemp(prefix);
     final db = Database(NativeDatabase.memory());
     if (locator.isRegistered<Database>()) {
@@ -134,11 +131,7 @@ class SyncTestHarness {
     locator.registerSingleton<Database>(db);
     final apiClient = api ?? FakeSyncService();
     final assetService = AssetSyncService(syncService: apiClient, baseDirProvider: () async => tempDir);
-    final engine = SyncEngine(
-      syncService: apiClient,
-      apiClient: apiClient.apiClient,
-      assetService: assetService,
-    );
+    final engine = SyncEngine(syncService: apiClient, apiClient: apiClient.apiClient, assetService: assetService);
     return SyncTestHarness._(db: db, api: apiClient, assetService: assetService, engine: engine, tempDir: tempDir);
   }
 

@@ -142,9 +142,7 @@ class FakeSyncService extends SyncService {
       for (final t in pageTemplates) t['syncSeq'] as int,
       if (prefs != null) prefs['syncSeq'] as int,
     ];
-    final nextCursor = hasMore && pageSeqs.isNotEmpty
-        ? pageSeqs.reduce((a, b) => a > b ? a : b)
-        : serverSeq;
+    final nextCursor = hasMore && pageSeqs.isNotEmpty ? pageSeqs.reduce((a, b) => a > b ? a : b) : serverSeq;
 
     return SyncPullResponse(
       resetRequired: false,

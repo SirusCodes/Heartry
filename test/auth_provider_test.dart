@@ -44,10 +44,7 @@ void main() {
   group('AuthService & AuthCubit unauthenticated behavior', () {
     test('AuthService reports no session when token store is empty', () async {
       final apiClient = ApiClient(tokenStore: InMemoryTokenStore());
-      final authService = AuthService(
-        apiClient: apiClient,
-        googleIdTokenProvider: () async => null,
-      );
+      final authService = AuthService(apiClient: apiClient, googleIdTokenProvider: () async => null);
 
       expect(await apiClient.hasSession(), isFalse);
       final result = await authService.signIn();

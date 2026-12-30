@@ -11,12 +11,8 @@ import 'auth_state.dart';
 export '../../services/auth_service.dart' show DeviceInfoRecord, GoogleIdTokenProvider, LastSignedInUser;
 
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit({
-    required this._apiClient,
-    required this._authService,
-    required this._deviceService,
-    this._syncEngine,
-  }) : super(const AuthInitial());
+  AuthCubit({required this._apiClient, required this._authService, required this._deviceService, this._syncEngine})
+    : super(const AuthInitial());
 
   final ApiClient _apiClient;
   final AuthService _authService;
