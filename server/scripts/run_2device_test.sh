@@ -72,6 +72,8 @@ echo "==> Starting RS256 JWKS & Device B harness on port $HARNESS_PORT..."
 HARNESS_PORT="$HARNESS_PORT" \
 WORKER_URL="http://127.0.0.1:$WORKER_PORT" \
 GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+STATE_DIR="$STATE_DIR" \
+SERVER_DIR="$SERVER_DIR" \
 node "$SCRIPT_DIR/device_b_sync_harness.mjs" >"$HARNESS_LOG" 2>&1 &
 HARNESS_PID=$!
 wait_for_url "http://127.0.0.1:$HARNESS_PORT/jwks.json" "Device B harness"
@@ -93,6 +95,6 @@ flutter test integration_test/sync_test.dart -d "$DEVICE_ID" \
 echo "==> Verifying isolated local D1 state..."
 cd "$SERVER_DIR"
 pnpm exec wrangler d1 execute heartry-sync-db --local --persist-to "$STATE_DIR" --command \
-  "SELECT title, version, sync_seq, is_hard_deleted FROM poems ORDER BY sync_seq; SELECT id, name FROM devices; SELECT provider, email FROM auth_accounts; SELECT primary_email, backup_device_id, sync_seq FROM users;"
+  "SELECT title, version, sync_seq, is_hard_deleted FROM poems ORDER BY sync_seq; SELECT name, version, sync_seq, deleted_at FROM templates ORDER BY sync_seq; SELECT name, theme, accent_color, version, sync_seq FROM user_prefs; SELECT id, name, revoked_at FROM devices; SELECT provider, email FROM auth_accounts; SELECT primary_email, backup_device_id, sync_seq, tombstones_purged_before_seq FROM users;"
 
 echo "==> 2-device sync integration test PASSED!"

@@ -9,7 +9,7 @@ vi.mock("../src/lib/auth-providers", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../src/lib/auth-providers")>();
 	return {
 		...actual,
-		verifyProviderIdentity: vi.fn(async (_provider: string, idToken: string) => ({
+		verifyProviderIdentity: vi.fn<typeof actual.verifyProviderIdentity>(async (_provider: string, idToken: string) => ({
 			provider: "google" as const,
 			providerAccountId: idToken,
 			email: `${idToken}@example.com`,
@@ -394,8 +394,8 @@ describe("Sync engine end-to-end integration", () => {
 			if (resetPages > 10) throw new Error("Reset pagination loop did not terminate");
 		}
 		expect(resetPages).toBeGreaterThan(1);
-		const devCPoemIds = resetPoems.map((p) => p.syncId).sort();
-		expect(devCPoemIds).toEqual([p1Id, p2Id, p4Id].sort());
+		const devCPoemIds = resetPoems.map((p) => p.syncId).toSorted();
+		expect(devCPoemIds).toEqual([p1Id, p2Id, p4Id].toSorted());
 
 		// Drive backup leadership transfer, toggle off, and revoke clearance
 		const transfer = (await (

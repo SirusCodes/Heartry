@@ -321,6 +321,7 @@ authRoutes.get("/accounts", requireAuth, async (c) => {
 	return c.json({ accounts });
 });
 
+// TODO: Reconsider having linking
 authRoutes.post("/link", requireAuth, async (c) => {
 	const providerParam = providerQuerySchema.safeParse(c.req.query("provider"));
 	if (!providerParam.success) {

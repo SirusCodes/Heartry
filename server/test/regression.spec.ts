@@ -4,7 +4,7 @@ import worker from "../src/index";
 import { ORPHAN_GRACE_MS, TOMBSTONE_RETENTION_MS, runTombstoneCleanup } from "../src/jobs/cleanup-tombstones";
 import { sha256Hex } from "../src/lib/crypto";
 import { signAccessToken, verifyAccessToken } from "../src/lib/jwt";
-import { MIGRATION_0_SQL, MIGRATION_1_SQL, MIGRATION_2_SQL, createTestEnv, resetDatabase, runSqlStatements } from "./setup";
+import { MIGRATION_0_SQL, createTestEnv, resetDatabase, runSqlStatements } from "./setup";
 
 const mockUsers: Record<string, { sub: string; email: string; name: string }> = {
 	"tok-alice": { sub: "sub-alice", email: "alice@example.com", name: "Alice" },
@@ -16,7 +16,7 @@ vi.mock("../src/lib/auth-providers", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../src/lib/auth-providers")>();
 	return {
 		...actual,
-		verifyProviderIdentity: vi.fn(async (provider: string, idToken: string) => {
+		verifyProviderIdentity: vi.fn<typeof actual.verifyProviderIdentity>(async (provider: string, idToken: string) => {
 			if (provider !== "google") {
 				throw new actual.UnsupportedProviderError(provider);
 			}
@@ -88,82 +88,13 @@ describe("Server regression suite", () => {
 		await resetDatabase(testEnv.DB);
 	});
 
-	it("migrates populated 0000 -> 0001 -> 0002 with zero child row loss and composite devices PK", async () => {
+	it("applies 0000_init cleanly with composite devices PK and cleanup indexes", async () => {
 		// Drop all tables to start from a completely clean slate
 		for (const table of ["assets", "user_prefs", "templates", "poems", "sessions", "devices", "auth_accounts", "users"]) {
 			await testEnv.DB.prepare(`DROP TABLE IF EXISTS ${table}`).run();
 		}
 
 		await runSqlStatements(testEnv.DB, MIGRATION_0_SQL);
-
-		const now = Date.now();
-		await testEnv.DB.batch([
-			testEnv.DB.prepare(
-				`INSERT INTO users (id, primary_email, display_name, avatar_url, sync_seq, tombstones_purged_before_seq, drive_backup_enabled, backup_device_id, created_at, updated_at)
-				 VALUES ('u1', 'u1@example.com', 'User 1', NULL, 5, 0, 1, 'd1', ?, ?)`,
-			).bind(now, now),
-			testEnv.DB.prepare(
-				`INSERT INTO auth_accounts (id, user_id, provider, provider_account_id, email, created_at)
-				 VALUES ('a1', 'u1', 'google', 'sub-1', 'u1@example.com', ?)`,
-			).bind(now),
-			testEnv.DB.prepare(
-				`INSERT INTO devices (id, user_id, name, platform, last_synced_seq, last_seen_at, created_at)
-				 VALUES ('d1', 'u1', 'Phone', 'android', 5, ?, ?)`,
-			).bind(now, now),
-			testEnv.DB.prepare(
-				`INSERT INTO sessions (id, user_id, device_id, refresh_token_hash, expires_at, created_at)
-				 VALUES ('s1', 'u1', 'd1', 'hash-1', ?, ?)`,
-			).bind(now + 60_000, now),
-			testEnv.DB.prepare(
-				`INSERT INTO poems (user_id, sync_id, title, poem, poem_rich_json, content_hash, version, sync_seq, updated_at)
-				 VALUES ('u1', 'p1', 'Title', 'Body', '[]', 'ch1', 1, 1, ?)`,
-			).bind(now),
-			testEnv.DB.prepare(
-				`INSERT INTO templates (user_id, sync_id, name, data_json, is_default, content_hash, version, sync_seq, updated_at)
-				 VALUES ('u1', 't1', 'Tpl', '{}', 1, 'ch2', 1, 2, ?)`,
-			).bind(now),
-			testEnv.DB.prepare(
-				`INSERT INTO user_prefs (user_id, name, theme, content_hash, version, sync_seq, updated_at)
-				 VALUES ('u1', 'User 1', 'Dark', 'ch3', 1, 3, ?)`,
-			).bind(now),
-			testEnv.DB.prepare(
-				`INSERT INTO assets (user_id, asset_id, r2_key, kind, content_type, size_bytes, created_at)
-				 VALUES ('u1', '${"a".repeat(64)}', 'users/u1/${"a".repeat(64)}', 'profile', 'image/png', 100, ?)`,
-			).bind(now),
-		]);
-
-		// Apply 0001 on the populated DB and verify zero child row loss
-		await runSqlStatements(testEnv.DB, MIGRATION_1_SQL);
-		const countsAfter1 = await Promise.all([
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM users").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM auth_accounts").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM devices").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM sessions").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM poems").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM templates").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM user_prefs").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM assets").first<{ c: number }>(),
-		]);
-		expect(
-			countsAfter1.map((r) => r?.c),
-			"after 0001",
-		).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
-
-		// Apply 0002 on the populated DB and verify zero child row loss
-		await runSqlStatements(testEnv.DB, MIGRATION_2_SQL);
-
-		// Verify zero child row loss across all 8 tables
-		const counts = await Promise.all([
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM users").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM auth_accounts").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM devices").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM sessions").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM poems").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM templates").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM user_prefs").first<{ c: number }>(),
-			testEnv.DB.prepare("SELECT COUNT(*) AS c FROM assets").first<{ c: number }>(),
-		]);
-		expect(counts.map((r) => r?.c)).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
 
 		// Verify composite PK on devices (user_id, id)
 		const devInfo = await testEnv.DB.prepare("PRAGMA table_info(devices)").all<{
@@ -172,7 +103,7 @@ describe("Server regression suite", () => {
 		}>();
 		const pkCols = (devInfo.results ?? [])
 			.filter((c) => c.pk > 0)
-			.sort((a, b) => a.pk - b.pk)
+			.toSorted((a, b) => a.pk - b.pk)
 			.map((c) => c.name);
 		expect(pkCols).toEqual(["user_id", "id"]);
 
@@ -180,17 +111,15 @@ describe("Server regression suite", () => {
 		const fkCheck = await testEnv.DB.prepare("PRAGMA foreign_key_check").all();
 		expect(fkCheck.results ?? []).toEqual([]);
 
-		// Verify new cleanup indexes exist
+		// Verify cleanup indexes exist
 		const indexes = await testEnv.DB.prepare(
-			"SELECT name FROM sqlite_master WHERE type='index' AND name IN ('assets_cleanup_idx', 'sessions_expires_at_idx')",
+			"SELECT name FROM sqlite_master WHERE type='index' AND name IN ('assets_cleanup_idx', 'assets_unreferenced_idx', 'sessions_expires_at_idx')",
 		).all<{ name: string }>();
-		expect((indexes.results ?? []).map((r) => r.name).sort()).toEqual(["assets_cleanup_idx", "sessions_expires_at_idx"]);
-
-		// Verify cloud_sync_enabled was backfilled to 1 for user with sync_seq = 5
-		const userRow = await testEnv.DB.prepare("SELECT cloud_sync_enabled FROM users WHERE id = ?")
-			.bind("u1")
-			.first<{ cloud_sync_enabled: number }>();
-		expect(userRow?.cloud_sync_enabled).toBe(1);
+		expect((indexes.results ?? []).map((r) => r.name).toSorted()).toEqual([
+			"assets_cleanup_idx",
+			"assets_unreferenced_idx",
+			"sessions_expires_at_idx",
+		]);
 	});
 
 	it("isolates devices by composite (user_id, id) across users and accepts desktop platforms", async () => {
@@ -210,11 +139,13 @@ describe("Server regression suite", () => {
 		});
 		expect(revokeAlice.status).toBe(200);
 
-		// Alice's token is now revoked
+		// Alice's refresh token is revoked immediately (stateless access token expires within 15m)
 		expect(
 			(
-				await api("/api/v1/auth/me", {
-					headers: { Authorization: `Bearer ${alice.accessToken}` },
+				await api("/api/v1/auth/refresh", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ refreshToken: alice.refreshToken }),
 				})
 			).status,
 		).toBe(401);
@@ -282,7 +213,7 @@ describe("Server regression suite", () => {
 				headers: { Authorization: `Bearer ${alice.accessToken}` },
 			}),
 		]);
-		const statuses = [res1.status, res2.status].sort();
+		const statuses = [res1.status, res2.status].toSorted();
 		expect(statuses).toEqual([200, 400]);
 
 		const remaining = (await (
@@ -683,11 +614,17 @@ describe("Server regression suite", () => {
 			.bind(alice.user.id, now)
 			.run();
 
+		// Abandoned upload (referenced_at IS NULL past grace period) is soft-deleted independently of malformed template JSON,
+		// while the referenced template asset remains active.
 		await runTombstoneCleanup(testEnv, now);
-		const orphanAfterMalformed = await testEnv.DB.prepare("SELECT deleted_at FROM assets WHERE user_id = ? AND asset_id = ?")
+		const orphanAfterCleanup = await testEnv.DB.prepare("SELECT deleted_at FROM assets WHERE user_id = ? AND asset_id = ?")
 			.bind(alice.user.id, orphanId)
 			.first<{ deleted_at: number | null }>();
-		expect(orphanAfterMalformed?.deleted_at).toBeNull();
+		expect(orphanAfterCleanup?.deleted_at).toBe(now);
+		const referencedAfterCleanup = await testEnv.DB.prepare("SELECT deleted_at FROM assets WHERE user_id = ? AND asset_id = ?")
+			.bind(alice.user.id, assetId)
+			.first<{ deleted_at: number | null }>();
+		expect(referencedAfterCleanup?.deleted_at).toBeNull();
 
 		// R2 delete error leaves D1 row intact for retry
 		const expiredTime = now - TOMBSTONE_RETENTION_MS - 5000;

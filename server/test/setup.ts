@@ -1,12 +1,8 @@
-import migration0Sql from "../drizzle/0000_thick_ezekiel_stane.sql?raw";
-import migration1Sql from "../drizzle/0001_silly_quentin_quire.sql?raw";
-import migration2Sql from "../drizzle/0002_black_thunderbolt.sql?raw";
+import migration0Sql from "../drizzle/0000_init.sql?raw";
 import { vi } from "vitest";
 import type { AppBindings } from "../src/types";
 
 export const MIGRATION_0_SQL = migration0Sql;
-export const MIGRATION_1_SQL = migration1Sql;
-export const MIGRATION_2_SQL = migration2Sql;
 
 export async function runSqlStatements(d1: D1Database, sql: string): Promise<void> {
 	const cleaned = sql.replaceAll("--> statement-breakpoint", "").trim();
@@ -23,19 +19,6 @@ export async function applyMigrations(d1: D1Database): Promise<void> {
 	const tables = await d1.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").all<{ name: string }>();
 	if ((tables.results ?? []).length === 0) {
 		await runSqlStatements(d1, migration0Sql);
-	}
-
-	const cols = await d1.prepare("PRAGMA table_info(users)").all<{ name: string }>();
-	const hasCloudSync = (cols.results ?? []).some((c) => c.name === "cloud_sync_enabled");
-	if (!hasCloudSync) {
-		await runSqlStatements(d1, migration1Sql);
-	}
-
-	const devCols = await d1.prepare("PRAGMA table_info(devices)").all<{ name: string; pk: number }>();
-	const pkCols = (devCols.results ?? []).filter((c) => c.pk > 0);
-	const hasCompositePk = pkCols.length === 2 && pkCols.some((c) => c.name === "user_id") && pkCols.some((c) => c.name === "id");
-	if (!hasCompositePk) {
-		await runSqlStatements(d1, migration2Sql);
 	}
 }
 
@@ -66,11 +49,11 @@ export function createTestEnv(baseEnv: Record<string, unknown>): AppBindings {
 export function mockGoogleIdentityVerifier(
 	tokens: Record<string, { sub: string; email: string; name?: string | null; picture?: string | null }>,
 ) {
-	return vi.mock("../src/lib/auth-providers", async (importOriginal) => {
+	return vi.doMock("../src/lib/auth-providers", async (importOriginal) => {
 		const original = await importOriginal<typeof import("../src/lib/auth-providers")>();
 		return {
 			...original,
-			verifyProviderIdentity: vi.fn(async (provider: string, idToken: string) => {
+			verifyProviderIdentity: vi.fn<typeof original.verifyProviderIdentity>(async (provider: string, idToken: string) => {
 				if (provider !== "google") {
 					throw new original.UnsupportedProviderError(provider);
 				}

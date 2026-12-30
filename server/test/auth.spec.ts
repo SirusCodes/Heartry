@@ -25,7 +25,7 @@ vi.mock("../src/lib/auth-providers", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../src/lib/auth-providers")>();
 	return {
 		...actual,
-		verifyProviderIdentity: vi.fn(async (provider: string, idToken: string) => {
+		verifyProviderIdentity: vi.fn<typeof actual.verifyProviderIdentity>(async (provider: string, idToken: string) => {
 			if (provider !== "google") {
 				throw new actual.UnsupportedProviderError(provider);
 			}
