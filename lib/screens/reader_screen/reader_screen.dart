@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -18,16 +19,10 @@ import '../writing_screen/writing_screen.dart';
 import '../../widgets/constrained_width_container.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
-  const ReaderScreen({
-    super.key,
-    this.model,
-    this.poemId,
-    this.isFromBin = false,
-  });
+  const ReaderScreen({super.key, this.model, this.poemId, this.isFromBin = false});
 
   static const String routePath = '/reader/:id';
-  static String route(int id, {bool bin = false}) =>
-      '/reader/$id${bin ? "?bin=true" : ""}';
+  static String route(int id, {bool bin = false}) => '/reader/$id${bin ? "?bin=true" : ""}';
 
   final PoemModel? model;
   final int? poemId;
@@ -138,16 +133,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                size: 80,
-                color: Colors.red,
-              ),
+              const Icon(Icons.error_outline_rounded, size: 80, color: Colors.red),
               const SizedBox(height: 16),
-              Text(
-                "Poem not found",
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+              Text("Poem not found", style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 24),
               ElevatedButton.icon(
                 onPressed: () => context.go(PoemScreen.routePath),
@@ -183,10 +171,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               child: _quillController != null
                   ? QuillEditor.basic(
                       controller: _quillController!,
-                      config: const QuillEditorConfig(
-                        showCursor: false,
-                        enableInteractiveSelection: true,
-                      ),
+                      config: const QuillEditorConfig(showCursor: false, enableInteractiveSelection: true),
                     )
                   : const SizedBox(),
             ),
@@ -199,11 +184,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               IconButton(
-                icon: Icon(
-                  isIOS
-                      ? Icons.arrow_back_ios_rounded
-                      : Icons.arrow_back_rounded,
-                ),
+                icon: Icon(isIOS ? Icons.arrow_back_ios_rounded : Icons.arrow_back_rounded),
                 onPressed: () => context.pop(),
               ),
               if (widget.isFromBin) ...[
@@ -212,13 +193,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onPressed: () async {
                     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
-                    final result = await locator<Database>().hardDeletePoems([
-                      model,
-                    ]);
+                    final result = await locator<Database>().hardDeletePoems([model]);
 
-                    final String msg = result == 0
-                        ? "Couldn't delete"
-                        : "Deleted";
+                    final String msg = result == 0 ? "Couldn't delete" : "Deleted";
 
                     if (context.mounted) {
                       context.pop();
@@ -236,13 +213,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onPressed: () async {
                     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
-                    final result = await locator<Database>().restorePoems([
-                      model,
-                    ]);
+                    final result = await locator<Database>().restorePoems([model]);
 
-                    final String msg = result == 0
-                        ? "Couldn't restore"
-                        : "Restored";
+                    final String msg = result == 0 ? "Couldn't restore" : "Restored";
 
                     if (context.mounted) {
                       context.pop();
@@ -259,16 +232,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 IconButton(
                   icon: const Icon(Icons.edit),
                   onPressed: () {
-                    context.pushReplacement(
-                      WritingScreen.route(model.id),
-                      extra: model,
-                    );
+                    context.pushReplacement(WritingScreen.route(model.id), extra: model);
                   },
                 ),
-                IconButton(
-                  onPressed: () => _showShareBottomSheet(context, model),
-                  icon: const Icon(Icons.share),
-                ),
+                IconButton(onPressed: () => _showShareBottomSheet(context, model), icon: const Icon(Icons.share)),
               ],
             ],
           ),
@@ -282,22 +249,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       context: context,
       builder: (context) => Consumer(
         builder: (context, ref, child) {
-          final poet = ref
-              .watch(configProvider)
-              .whenOrNull(data: (data) => data.name);
+          final poet = ref.watch(configProvider).whenOrNull(data: (data) => data.name);
 
           return ShareOptionList(
-            onShareAsImage: () => ShareHelper.shareAsImage(
-              context,
-              title: model.title,
-              poem: model.poemRich,
-              poet: poet ?? "Unknown",
-            ),
-            onShareAsText: () => ShareHelper.shareAsText(
-              title: model.title,
-              poem: model.poemRich.toMarkdown(),
-              poet: poet ?? "Unknown",
-            ),
+            onShareAsImage: () =>
+                ShareHelper.shareAsImage(context, title: model.title, poem: model.poemRich, poet: poet ?? "Unknown"),
+            onShareAsText: () =>
+                ShareHelper.shareAsText(title: model.title, poem: model.poemRich.toMarkdown(), poet: poet ?? "Unknown"),
           );
         },
       ),

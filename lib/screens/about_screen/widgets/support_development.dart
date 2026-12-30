@@ -24,10 +24,7 @@ class SupportDevelopment extends StatelessWidget {
               invert: Theme.of(context).brightness == Brightness.dark,
             ),
           ),
-          onTap: () => context.safeLaunchURL(
-            "https://github.com/SirusCodes/Heartry",
-            name: "GitHub",
-          ),
+          onTap: () => context.safeLaunchURL("https://github.com/SirusCodes/Heartry", name: "GitHub"),
         ),
         ListTile(
           title: const Text("Rate the app"),
@@ -50,9 +47,7 @@ class SupportDevelopment extends StatelessWidget {
         ),
         ListTile(
           title: const Text("Send us Feature request"),
-          subtitle: const Text(
-            "Tell us what new features you want in future updates.",
-          ),
+          subtitle: const Text("Tell us what new features you want in future updates."),
           leading: const CircleAvatar(child: Icon(Icons.flare_outlined)),
           onTap: () => context.safeLaunchURL(
             "mailto:heartryapp@gmail.com?&subject=Feature request",
@@ -61,14 +56,10 @@ class SupportDevelopment extends StatelessWidget {
         ),
         ListTile(
           title: const Text("Report a bug"),
-          subtitle: const Text(
-            "App is not working as expected? Send us a bug report.",
-          ),
+          subtitle: const Text("App is not working as expected? Send us a bug report."),
           leading: const CircleAvatar(child: Icon(Icons.bug_report_rounded)),
-          onTap: () => context.safeLaunchURL(
-            "mailto:heartryapp@gmail.com?&subject=Bug report",
-            name: "Bug report email",
-          ),
+          onTap: () =>
+              context.safeLaunchURL("mailto:heartryapp@gmail.com?&subject=Bug report", name: "Bug report email"),
         ),
         ListTile(
           title: const Text("Share"),
@@ -76,8 +67,7 @@ class SupportDevelopment extends StatelessWidget {
           leading: const CircleAvatar(child: Icon(Icons.share)),
           onTap: () => SharePlus.instance.share(
             ShareParams(
-              text:
-                  "Hey, kindly checkout Heartry - An app for Writers on playstore at https://play.google.com/store/apps/details?id=com.darshan.heartry",
+              text: "Hey, kindly checkout Heartry - An app for Writers on playstore at https://play.google.com/store/apps/details?id=com.darshan.heartry",
             ),
           ),
         ),

@@ -17,8 +17,7 @@ class RestoreScreen extends ConsumerWidget {
     final restoreState = ref.watch(restoreManagerProvider);
 
     ref.listen<RestoreState>(restoreManagerProvider, (prev, next) {
-      if (next is FoundBackupsRestoreState &&
-          prev is SearchingBackupRestoreState) {
+      if (next is FoundBackupsRestoreState && prev is SearchingBackupRestoreState) {
         context.push(RestoreBackupsScreen.routePath);
       }
     });
@@ -28,18 +27,10 @@ class RestoreScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           child: switch (restoreState) {
-            SearchingBackupRestoreState() => const RestoreLoadingWidget(
-              message: "Searching for backups...",
-            ),
-            NotFoundBackupRestoreState() => _RestoreNotFoundView(
-              state: restoreState,
-            ),
+            SearchingBackupRestoreState() => const RestoreLoadingWidget(message: "Searching for backups..."),
+            NotFoundBackupRestoreState() => _RestoreNotFoundView(state: restoreState),
             ErrorRestoreState() => _RestoreErrorView(state: restoreState),
-            _ => _RestoreIdleView(
-              state: restoreState is IdleRestoreState
-                  ? restoreState
-                  : const IdleRestoreState(),
-            ),
+            _ => _RestoreIdleView(state: restoreState is IdleRestoreState ? restoreState : const IdleRestoreState()),
           },
         ),
       ),
@@ -57,11 +48,7 @@ class RestoreLoadingWidget extends StatelessWidget {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 16),
-          Text(message),
-        ],
+        children: [const CircularProgressIndicator(), const SizedBox(height: 16), Text(message)],
       ),
     );
   }
@@ -114,17 +101,9 @@ class _RestoreIdleView extends ConsumerWidget {
     return Column(
       children: [
         const Spacer(),
-        Icon(
-          Icons.cloud_download_outlined,
-          size: 64,
-          color: colorScheme.primary,
-        ),
+        Icon(Icons.cloud_download_outlined, size: 64, color: colorScheme.primary),
         const SizedBox(height: 16),
-        Text(
-          state.message,
-          style: textTheme.headlineSmall,
-          textAlign: TextAlign.center,
-        ),
+        Text(state.message, style: textTheme.headlineSmall, textAlign: TextAlign.center),
         const Spacer(),
         Row(
           children: [
@@ -132,8 +111,7 @@ class _RestoreIdleView extends ConsumerWidget {
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton(
-                onPressed: () =>
-                    ref.read(restoreManagerProvider.notifier).checkBackup(),
+                onPressed: () => ref.read(restoreManagerProvider.notifier).checkBackup(),
                 child: const Text('Check backups'),
               ),
             ),
@@ -160,11 +138,7 @@ class _RestoreNotFoundView extends ConsumerWidget {
         const Spacer(),
         Icon(Icons.cloud_off_outlined, size: 64, color: colorScheme.outline),
         const SizedBox(height: 16),
-        Text(
-          state.message,
-          style: textTheme.headlineSmall,
-          textAlign: TextAlign.center,
-        ),
+        Text(state.message, style: textTheme.headlineSmall, textAlign: TextAlign.center),
         const Spacer(),
         const RestoreNextButton(),
       ],
@@ -188,11 +162,7 @@ class _RestoreErrorView extends ConsumerWidget {
         const Spacer(),
         Icon(Icons.error_outline, size: 64, color: colorScheme.error),
         const SizedBox(height: 16),
-        Text(
-          state.message,
-          style: textTheme.headlineSmall,
-          textAlign: TextAlign.center,
-        ),
+        Text(state.message, style: textTheme.headlineSmall, textAlign: TextAlign.center),
         const Spacer(),
         const RestoreNextButton(),
       ],

@@ -5,6 +5,7 @@ import 'package:heartry/database/database.dart';
 import 'package:heartry/models/backup_model/backup_model.dart';
 import 'package:heartry/providers/backup_restore_manager_provider.dart';
 import 'package:heartry/providers/restore_manager_provider.dart';
+
 import 'dart:io' as io;
 
 class FakeBackupRestoreManagerProvider implements BackupRestoreManagerProvider {
@@ -12,11 +13,13 @@ class FakeBackupRestoreManagerProvider implements BackupRestoreManagerProvider {
     this.backupsList,
     this.backupModel,
     this.shouldThrow = false,
+    this.shouldThrowOnRestore = false,
   });
 
   final List<(String id, DateTime dateTime)>? backupsList;
   final BackupModel? backupModel;
   final bool shouldThrow;
+  final bool shouldThrowOnRestore;
   String? restoredBackupId;
 
   @override
@@ -39,12 +42,18 @@ class FakeBackupRestoreManagerProvider implements BackupRestoreManagerProvider {
               title: 'Test Poem 1',
               poem: 'Content of test poem 1',
               poemRich: Delta()..insert('Content 1\n'),
+              serverVersion: 0,
+              isDirty: true,
+              isHardDeleted: false,
             ),
             PoemModel(
               id: 2,
               title: 'Test Poem 2',
               poem: 'Content of test poem 2',
               poemRich: Delta()..insert('Content 2\n'),
+              serverVersion: 0,
+              isDirty: true,
+              isHardDeleted: false,
             ),
           ],
           prefs: {},
@@ -54,8 +63,8 @@ class FakeBackupRestoreManagerProvider implements BackupRestoreManagerProvider {
 
   @override
   Future<DateTime> restore([String? backupId]) async {
-    if (shouldThrow) throw Exception('Restore error');
     restoredBackupId = backupId;
+    if (shouldThrow || shouldThrowOnRestore) throw Exception('Restore error');
     return DateTime.now();
   }
 
@@ -70,13 +79,10 @@ class FakeBackupRestoreManagerProvider implements BackupRestoreManagerProvider {
 
   @override
   Future<DateTime?> getLastestBackupDate() async =>
-      backupsList != null && backupsList!.isNotEmpty
-      ? backupsList!.first.$2
-      : null;
+      backupsList != null && backupsList!.isNotEmpty ? backupsList!.first.$2 : null;
 
   @override
-  Future<bool> hasBackup() async =>
-      backupsList != null && backupsList!.isNotEmpty;
+  Future<bool> hasBackup() async => backupsList != null && backupsList!.isNotEmpty;
 
   @override
   Future<bool> isSameAsLastBackup(String newBackupHash) async => false;
@@ -99,52 +105,38 @@ void main() {
       expect(state.message, "Would you like to restore a backup?");
     });
 
-    test(
-      'checkBackup sets NotFoundBackupRestoreState when no backups exist',
-      () async {
-        final fakeManager = FakeBackupRestoreManagerProvider(backupsList: []);
-        final container = ProviderContainer(
-          overrides: [
-            backupRestoreManagerProvider.overrideWithValue(fakeManager),
-          ],
-        );
-        addTearDown(container.dispose);
+    test('checkBackup sets NotFoundBackupRestoreState when no backups exist', () async {
+      final fakeManager = FakeBackupRestoreManagerProvider(backupsList: []);
+      final container = ProviderContainer(overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)]);
+      addTearDown(container.dispose);
 
-        final notifier = container.read(restoreManagerProvider.notifier);
-        await notifier.checkBackup();
+      final notifier = container.read(restoreManagerProvider.notifier);
+      await notifier.checkBackup();
 
-        final state = container.read(restoreManagerProvider);
-        expect(state, isA<NotFoundBackupRestoreState>());
-        expect(state.message, "No backups found");
-      },
-    );
+      final state = container.read(restoreManagerProvider);
+      expect(state, isA<NotFoundBackupRestoreState>());
+      expect(state.message, "No backups found");
+    });
 
-    test(
-      'checkBackup sets FoundBackupsRestoreState when backups exist',
-      () async {
-        final date1 = DateTime.parse("2026-07-30T10:00:00.000");
-        final date2 = DateTime.parse("2026-07-29T10:00:00.000");
-        final fakeManager = FakeBackupRestoreManagerProvider(
-          backupsList: [('backup-id-1', date1), ('backup-id-2', date2)],
-        );
+    test('checkBackup sets FoundBackupsRestoreState when backups exist', () async {
+      final date1 = DateTime.parse("2026-07-30T10:00:00.000");
+      final date2 = DateTime.parse("2026-07-29T10:00:00.000");
+      final fakeManager = FakeBackupRestoreManagerProvider(
+        backupsList: [('backup-id-1', date1), ('backup-id-2', date2)],
+      );
 
-        final container = ProviderContainer(
-          overrides: [
-            backupRestoreManagerProvider.overrideWithValue(fakeManager),
-          ],
-        );
-        addTearDown(container.dispose);
+      final container = ProviderContainer(overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)]);
+      addTearDown(container.dispose);
 
-        final notifier = container.read(restoreManagerProvider.notifier);
-        await notifier.checkBackup();
+      final notifier = container.read(restoreManagerProvider.notifier);
+      await notifier.checkBackup();
 
-        final state = container.read(restoreManagerProvider);
-        expect(state, isA<FoundBackupsRestoreState>());
-        final foundState = state as FoundBackupsRestoreState;
-        expect(foundState.backups.length, 2);
-        expect(foundState.selectedBackupId, 'backup-id-1');
-      },
-    );
+      final state = container.read(restoreManagerProvider);
+      expect(state, isA<FoundBackupsRestoreState>());
+      final foundState = state as FoundBackupsRestoreState;
+      expect(foundState.backups.length, 2);
+      expect(foundState.selectedBackupId, 'backup-id-1');
+    });
 
     test('selectBackup updates selectedBackupId', () async {
       final date1 = DateTime.parse("2026-07-30T10:00:00.000");
@@ -153,11 +145,7 @@ void main() {
         backupsList: [('backup-id-1', date1), ('backup-id-2', date2)],
       );
 
-      final container = ProviderContainer(
-        overrides: [
-          backupRestoreManagerProvider.overrideWithValue(fakeManager),
-        ],
-      );
+      final container = ProviderContainer(overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)]);
       addTearDown(container.dispose);
 
       final notifier = container.read(restoreManagerProvider.notifier);
@@ -165,53 +153,36 @@ void main() {
 
       notifier.selectBackup('backup-id-2');
 
-      final state =
-          container.read(restoreManagerProvider) as FoundBackupsRestoreState;
+      final state = container.read(restoreManagerProvider) as FoundBackupsRestoreState;
       expect(state.selectedBackupId, 'backup-id-2');
     });
 
-    test(
-      'selectBackupForPreview loads backup preview and updates state',
-      () async {
-        final date1 = DateTime.parse("2026-07-30T10:00:00.000");
-        final fakeManager = FakeBackupRestoreManagerProvider(
-          backupsList: [('backup-id-1', date1)],
-        );
+    test('selectBackupForPreview loads backup preview and updates state', () async {
+      final date1 = DateTime.parse("2026-07-30T10:00:00.000");
+      final fakeManager = FakeBackupRestoreManagerProvider(backupsList: [('backup-id-1', date1)]);
 
-        final container = ProviderContainer(
-          overrides: [
-            backupRestoreManagerProvider.overrideWithValue(fakeManager),
-          ],
-        );
-        addTearDown(container.dispose);
+      final container = ProviderContainer(overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)]);
+      addTearDown(container.dispose);
 
-        final notifier = container.read(restoreManagerProvider.notifier);
-        await notifier.checkBackup();
+      final notifier = container.read(restoreManagerProvider.notifier);
+      await notifier.checkBackup();
 
-        await notifier.selectBackupForPreview('backup-id-1');
+      await notifier.selectBackupForPreview('backup-id-1');
 
-        final state =
-            container.read(restoreManagerProvider) as PreviewBackupRestoreState;
-        expect(state.backupId, 'backup-id-1');
-        expect(state.isLoading, false);
-        expect(state.backupModel, isNotNull);
-        expect(state.backupModel!.poems.length, 2);
-        expect(state.backupModel!.poems.first.title, 'Test Poem 1');
-      },
-    );
+      final state = container.read(restoreManagerProvider) as PreviewBackupRestoreState;
+      expect(state.backupId, 'backup-id-1');
+      expect(state.isLoading, false);
+      expect(state.backupModel, isNotNull);
+      expect(state.backupModel!.poems.length, 2);
+      expect(state.backupModel!.poems.first.title, 'Test Poem 1');
+    });
 
     test('backToBackupList returns from PreviewBackupRestoreState '
         'to FoundBackupsRestoreState', () async {
       final date1 = DateTime.parse("2026-07-30T10:00:00.000");
-      final fakeManager = FakeBackupRestoreManagerProvider(
-        backupsList: [('backup-id-1', date1)],
-      );
+      final fakeManager = FakeBackupRestoreManagerProvider(backupsList: [('backup-id-1', date1)]);
 
-      final container = ProviderContainer(
-        overrides: [
-          backupRestoreManagerProvider.overrideWithValue(fakeManager),
-        ],
-      );
+      final container = ProviderContainer(overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)]);
       addTearDown(container.dispose);
 
       final notifier = container.read(restoreManagerProvider.notifier);
@@ -227,15 +198,9 @@ void main() {
     test('restore performs restore on selected backup '
         'and sets SuccessRestoreState', () async {
       final date1 = DateTime.parse("2026-07-30T10:00:00.000");
-      final fakeManager = FakeBackupRestoreManagerProvider(
-        backupsList: [('backup-id-1', date1)],
-      );
+      final fakeManager = FakeBackupRestoreManagerProvider(backupsList: [('backup-id-1', date1)]);
 
-      final container = ProviderContainer(
-        overrides: [
-          backupRestoreManagerProvider.overrideWithValue(fakeManager),
-        ],
-      );
+      final container = ProviderContainer(overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)]);
       addTearDown(container.dispose);
 
       final notifier = container.read(restoreManagerProvider.notifier);

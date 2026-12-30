@@ -37,7 +37,14 @@ You can share poem in 2 ways.
     final poemDelta = stringToDelta(poemText);
 
     await db.insertPoem(
-      PoemModel(title: "Welcome!!🎉", poem: poemText, poemRich: poemDelta),
+      PoemModel(
+        title: "Welcome!!🎉",
+        poem: poemText,
+        poemRich: poemDelta,
+        serverVersion: 0,
+        isDirty: true,
+        isHardDeleted: false,
+      ),
     );
   }
 }

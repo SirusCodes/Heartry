@@ -28,19 +28,14 @@ class Others extends StatelessWidget {
               subtitle: const Text("Our commitment towards privacy."),
               leading: const CircleAvatar(child: Icon(Icons.book)),
               onTap: () {
-                context.safeLaunchURL(
-                  "https://heartry.darshanrander.com/policy",
-                  name: "Privacy Statement",
-                );
+                context.safeLaunchURL("https://heartry.darshanrander.com/policy", name: "Privacy Statement");
               },
             ),
             FutureBuilder<PackageInfo>(
               future: PackageInfo.fromPlatform(),
               builder: (context, snapshot) => ListTile(
                 title: const Text("Version"),
-                subtitle:
-                    snapshot.connectionState == ConnectionState.done &&
-                        snapshot.hasData
+                subtitle: snapshot.connectionState == ConnectionState.done && snapshot.hasData
                     ? Text(snapshot.data!.version)
                     : const Text("Can't get version"),
                 leading: const CircleAvatar(child: Icon(Icons.info)),
@@ -49,11 +44,7 @@ class Others extends StatelessWidget {
             ),
           ],
         ),
-        Text(
-          "Made with ❤ in India",
-          style: Theme.of(context).textTheme.bodyLarge,
-          textAlign: TextAlign.center,
-        ),
+        Text("Made with ❤ in India", style: Theme.of(context).textTheme.bodyLarge, textAlign: TextAlign.center),
         const SizedBox(height: 10),
       ],
     );

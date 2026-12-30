@@ -8,21 +8,21 @@ part 'config_model.g.dart';
 @JsonSerializable()
 class ConfigModel extends Equatable {
   final String? name, profile, backupEmail;
-  final bool isAutoBackupEnabled, hasCompletedOnboarding;
+  final bool isAutoBackupEnabled, hasCompletedOnboarding, hasSeenSyncSetupPrompt;
   @DateTimeConverter()
   final DateTime? lastBackup;
 
   const ConfigModel({
     required this.name,
     required this.backupEmail,
-    this.isAutoBackupEnabled = true,
+    this.isAutoBackupEnabled = false,
     this.hasCompletedOnboarding = false,
+    this.hasSeenSyncSetupPrompt = false,
     this.profile,
     this.lastBackup,
   });
 
-  factory ConfigModel.fromJson(Map<String, dynamic> json) =>
-      _$ConfigModelFromJson(json);
+  factory ConfigModel.fromJson(Map<String, dynamic> json) => _$ConfigModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$ConfigModelToJson(this);
 
@@ -32,6 +32,7 @@ class ConfigModel extends Equatable {
     String? backupEmail,
     bool? isAutoBackupEnabled,
     bool? hasCompletedOnboarding,
+    bool? hasSeenSyncSetupPrompt,
     DateTime? lastBackup,
   }) {
     return ConfigModel(
@@ -40,8 +41,8 @@ class ConfigModel extends Equatable {
       backupEmail: backupEmail ?? this.backupEmail,
       lastBackup: lastBackup ?? this.lastBackup,
       isAutoBackupEnabled: isAutoBackupEnabled ?? this.isAutoBackupEnabled,
-      hasCompletedOnboarding:
-          hasCompletedOnboarding ?? this.hasCompletedOnboarding,
+      hasCompletedOnboarding: hasCompletedOnboarding ?? this.hasCompletedOnboarding,
+      hasSeenSyncSetupPrompt: hasSeenSyncSetupPrompt ?? this.hasSeenSyncSetupPrompt,
     );
   }
 
@@ -52,6 +53,7 @@ class ConfigModel extends Equatable {
       backupEmail: backupEmail,
       isAutoBackupEnabled: isAutoBackupEnabled,
       hasCompletedOnboarding: hasCompletedOnboarding,
+      hasSeenSyncSetupPrompt: hasSeenSyncSetupPrompt,
       lastBackup: lastBackup,
     );
   }
@@ -63,6 +65,7 @@ class ConfigModel extends Equatable {
       backupEmail: null,
       isAutoBackupEnabled: isAutoBackupEnabled,
       hasCompletedOnboarding: hasCompletedOnboarding,
+      hasSeenSyncSetupPrompt: hasSeenSyncSetupPrompt,
       lastBackup: lastBackup,
     );
   }
@@ -74,6 +77,7 @@ class ConfigModel extends Equatable {
     backupEmail,
     isAutoBackupEnabled,
     hasCompletedOnboarding,
+    hasSeenSyncSetupPrompt,
     lastBackup,
   ];
 }

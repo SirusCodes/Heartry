@@ -11,10 +11,7 @@ class BlurOverlayLayer extends OverlayLayer {
     }
   }
 
-  factory BlurOverlayLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory BlurOverlayLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     final blurVal = (json['blur'] as num?)?.toDouble();
     return BlurOverlayLayer(nextLayer: nextLayer!, initialBlur: blurVal);
   }
@@ -77,12 +74,7 @@ class BlurOverlayLayer extends OverlayLayer {
 }
 
 class TranlucentOverlayLayer extends OverlayLayer {
-  TranlucentOverlayLayer({
-    super.key,
-    required super.nextLayer,
-    Color? initialColor,
-    double? initialOpacity,
-  }) {
+  TranlucentOverlayLayer({super.key, required super.nextLayer, Color? initialColor, double? initialOpacity}) {
     if (initialColor != null) {
       color.value = initialColor;
     }
@@ -91,10 +83,7 @@ class TranlucentOverlayLayer extends OverlayLayer {
     }
   }
 
-  factory TranlucentOverlayLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory TranlucentOverlayLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     final colorVal = json['color'] as int?;
     final opacityVal = (json['opacity'] as num?)?.toDouble();
     return TranlucentOverlayLayer(
@@ -112,12 +101,7 @@ class TranlucentOverlayLayer extends OverlayLayer {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'type': type.value,
-      'color': color.value.toARGB32(),
-      'opacity': opacity.value,
-      'next': super.toJson(),
-    };
+    return {'type': type.value, 'color': color.value.toARGB32(), 'opacity': opacity.value, 'next': super.toJson()};
   }
 
   @override
@@ -190,10 +174,7 @@ class TranlucentOverlayLayer extends OverlayLayer {
 class BubbleOverlayLayer extends OverlayLayer {
   const BubbleOverlayLayer({super.key, required super.nextLayer});
 
-  factory BubbleOverlayLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory BubbleOverlayLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     return BubbleOverlayLayer(nextLayer: nextLayer!);
   }
 
@@ -223,39 +204,15 @@ class _BubbleOverlayWidget extends StatelessWidget {
       aspectRatio: 9 / 16,
       child: SizedBox.expand(
         child: Theme(
-          data: ThemeData(
-            colorScheme: colorScheme.copyWith(
-              primaryContainer: Colors.white.withValues(alpha: .3),
-            ),
-          ),
+          data: ThemeData(colorScheme: colorScheme.copyWith(primaryContainer: Colors.white.withValues(alpha: .3))),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const Positioned(
-                top: -30,
-                left: -30,
-                child: CircleAvatar(radius: 80),
-              ),
-              const Positioned(
-                top: 200,
-                right: -10,
-                child: CircleAvatar(radius: 40),
-              ),
-              const Positioned(
-                bottom: -30,
-                left: 0,
-                child: CircleAvatar(radius: 75),
-              ),
-              const Positioned(
-                bottom: 10,
-                right: 10,
-                child: CircleAvatar(radius: 50),
-              ),
-              const Positioned(
-                bottom: 250,
-                right: 110,
-                child: CircleAvatar(radius: 20),
-              ),
+              const Positioned(top: -30, left: -30, child: CircleAvatar(radius: 80)),
+              const Positioned(top: 200, right: -10, child: CircleAvatar(radius: 40)),
+              const Positioned(bottom: -30, left: 0, child: CircleAvatar(radius: 75)),
+              const Positioned(bottom: 10, right: 10, child: CircleAvatar(radius: 50)),
+              const Positioned(bottom: 250, right: 110, child: CircleAvatar(radius: 20)),
               Center(child: child),
               Consumer(
                 builder: (context, ref, child) {
@@ -267,10 +224,7 @@ class _BubbleOverlayWidget extends StatelessWidget {
                         return Positioned(
                           bottom: 20,
                           right: 20,
-                          child: CircleAvatar(
-                            radius: 30,
-                            backgroundImage: FileImage(File(data.profile!)),
-                          ),
+                          child: CircleAvatar(radius: 30, backgroundImage: FileImage(File(data.profile!))),
                         );
 
                       return const SizedBox.shrink();

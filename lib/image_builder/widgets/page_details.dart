@@ -7,11 +7,7 @@ extension CurrenPageController on PageController {
 }
 
 class PageDetails extends InheritedWidget {
-  const PageDetails({
-    super.key,
-    required super.child,
-    required this.currentPage,
-  });
+  const PageDetails({super.key, required super.child, required this.currentPage});
 
   final int currentPage;
 

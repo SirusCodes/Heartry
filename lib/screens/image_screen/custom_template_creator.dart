@@ -1,8 +1,10 @@
 import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../../image_builder/core/image_controller.dart';
 import '../../image_builder/core/image_layer.dart';
 import '../../image_builder/templates/template.dart';
@@ -56,9 +58,7 @@ class _CustomTemplateCreatorState extends State<CustomTemplateCreator> {
   Future<void> _saveTemplate() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please enter a template name")),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please enter a template name")));
       return;
     }
 
@@ -75,23 +75,11 @@ Adjust the configurations below to design it."""),
     final serialized = _buildTemplateJson(saveController);
     final db = locator<Database>();
     final newId = await db.insertTemplate(
-      TemplateModel(
-        name: name,
-        data: json.encode(serialized),
-        isDefault: false,
-      ),
+      TemplateModel(name: name, data: json.encode(serialized), isDefault: false, serverVersion: 0, isDirty: true),
     );
 
     if (mounted) {
-      Navigator.pop(
-        context,
-        Template(
-          id: newId,
-          name: name,
-          data: json.encode(serialized),
-          isDefault: false,
-        ),
-      );
+      Navigator.pop(context, Template(id: newId, name: name, data: json.encode(serialized), isDefault: false));
     }
   }
 
@@ -118,13 +106,7 @@ Adjust the configurations below to design it."""),
     return Scaffold(
       appBar: AppBar(
         title: const Text("Create Template"),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.save_rounded),
-            onPressed: _saveTemplate,
-            tooltip: "Save Template",
-          ),
-        ],
+        actions: [IconButton(icon: const Icon(Icons.save_rounded), onPressed: _saveTemplate, tooltip: "Save Template")],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -140,11 +122,7 @@ Adjust the configurations below to design it."""),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(40),
-                        blurRadius: 16,
-                        offset: const Offset(0, 8),
-                      ),
+                      BoxShadow(color: Colors.black.withAlpha(40), blurRadius: 16, offset: const Offset(0, 8)),
                     ],
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -180,10 +158,7 @@ Adjust the configurations below to design it."""),
               children: [
                 Text(
                   "Template Identity",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.primary,
-                  ),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -192,71 +167,41 @@ Adjust the configurations below to design it."""),
                   decoration: InputDecoration(
                     labelText: "Template Name",
                     prefixIcon: const Icon(Symbols.label_rounded),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
                 const SizedBox(height: 24),
                 Text(
                   "Background Style",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.primary,
-                  ),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8.0,
                   runSpacing: 8.0,
                   children: [
-                    _buildBackgroundChip(
-                      "Solid",
-                      LayerType.solidBackground,
-                      Icons.circle_rounded,
-                    ),
-                    _buildBackgroundChip(
-                      "Gradient",
-                      LayerType.gradientBackground,
-                      Icons.gradient_rounded,
-                    ),
-                    _buildBackgroundChip(
-                      "Image",
-                      LayerType.imageBackground,
-                      Symbols.image_rounded,
-                    ),
+                    _buildBackgroundChip("Solid", LayerType.solidBackground, Icons.circle_rounded),
+                    _buildBackgroundChip("Gradient", LayerType.gradientBackground, Icons.gradient_rounded),
+                    _buildBackgroundChip("Image", LayerType.imageBackground, Symbols.image_rounded),
                   ],
                 ),
                 const SizedBox(height: 24),
                 Text(
                   "Overlay Style",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.primary,
-                  ),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8.0,
                   runSpacing: 8.0,
                   children: [
-                    _buildOverlayChip(
-                      "None",
-                      const [],
-                      Icons.do_not_disturb_on_rounded,
-                    ),
+                    _buildOverlayChip("None", const [], Icons.do_not_disturb_on_rounded),
 
-                    _buildOverlayChip("Bubble", const [
-                      LayerType.bubbleOverlay,
-                    ], Icons.bubble_chart_rounded),
+                    _buildOverlayChip("Bubble", const [LayerType.bubbleOverlay], Icons.bubble_chart_rounded),
 
-                    _buildOverlayChip("Blur", const [
-                      LayerType.blurOverlay,
-                    ], Icons.blur_on_rounded),
+                    _buildOverlayChip("Blur", const [LayerType.blurOverlay], Icons.blur_on_rounded),
 
-                    _buildOverlayChip("Translucent", const [
-                      LayerType.translucentOverlay,
-                    ], Icons.opacity_rounded),
+                    _buildOverlayChip("Translucent", const [LayerType.translucentOverlay], Icons.opacity_rounded),
 
                     _buildOverlayChip("Blur + Translucent", const [
                       LayerType.translucentOverlay,
@@ -267,35 +212,21 @@ Adjust the configurations below to design it."""),
                 const SizedBox(height: 24),
                 Text(
                   "Frame Style",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.primary,
-                  ),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8.0,
                   runSpacing: 8.0,
                   children: [
-                    _buildFrameChip(
-                      "None",
-                      null,
-                      Icons.do_not_disturb_on_rounded,
-                    ),
-                    _buildFrameChip(
-                      "Frosted Glass",
-                      LayerType.frostedGlass,
-                      Symbols.blur_circular_rounded,
-                    ),
+                    _buildFrameChip("None", null, Icons.do_not_disturb_on_rounded),
+                    _buildFrameChip("Frosted Glass", LayerType.frostedGlass, Symbols.blur_circular_rounded),
                   ],
                 ),
                 const SizedBox(height: 24),
                 Text(
                   "Outer Padding",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.primary,
-                  ),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 8),
                 _buildPaddingSlider(
@@ -446,10 +377,7 @@ Adjust the configurations below to design it."""),
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(title, style: const TextStyle(fontSize: 13)),
-            Text(
-              "${value.toStringAsFixed(0)} px",
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
+            Text("${value.toStringAsFixed(0)} px", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           ],
         ),
         Slider(

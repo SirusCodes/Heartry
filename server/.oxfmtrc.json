@@ -1,0 +1,15 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"printWidth": 140,
+	"semi": true,
+	"useTabs": true,
+	"ignorePatterns": ["worker-configuration.d.ts", "drizzle/**", ".wrangler/**", "pnpm-lock.yaml"],
+	"overrides": [
+		{
+			"files": ["**/*.json", "**/*.jsonc"],
+			"options": {
+				"trailingComma": "none"
+			}
+		}
+	]
+}

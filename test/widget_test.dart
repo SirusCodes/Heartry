@@ -49,16 +49,13 @@ void main() {
       expect(delta.toMarkdown(), 'Hello **_BoldItalic_** World\n');
     });
 
-    test(
-      'handles leading/trailing whitespaces correctly inside formatted runs',
-      () {
-        final delta = Delta()
-          ..insert('Hello ')
-          ..insert('  Formatted  ', {'bold': true})
-          ..insert(' World\n');
-        expect(delta.toMarkdown(), 'Hello **  Formatted  ** World\n');
-      },
-    );
+    test('handles leading/trailing whitespaces correctly inside formatted runs', () {
+      final delta = Delta()
+        ..insert('Hello ')
+        ..insert('  Formatted  ', {'bold': true})
+        ..insert(' World\n');
+      expect(delta.toMarkdown(), 'Hello **  Formatted  ** World\n');
+    });
 
     test('adds custom single trailing newline', () {
       final delta = Delta()..insert('Hello World\n');

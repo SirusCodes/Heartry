@@ -1,11 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class ShareOptionList extends StatelessWidget {
-  const ShareOptionList({
-    super.key,
-    required this.onShareAsImage,
-    required this.onShareAsText,
-  });
+  const ShareOptionList({super.key, required this.onShareAsImage, required this.onShareAsText});
 
   final VoidCallback onShareAsImage, onShareAsText;
 

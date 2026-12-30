@@ -7,11 +7,28 @@
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
 		"test": "vitest",
-		"cf-typegen": "wrangler types"
+		"cf-typegen": "wrangler types",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate:local": "wrangler d1 migrations apply heartry-sync-db --local",
+		"db:migrate:remote": "wrangler d1 migrations apply heartry-sync-db --remote",
+		"test:2device": "bash scripts/run_2device_test.sh",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check"
+	},
+	"dependencies": {
+		"drizzle-orm": "^0.45.4",
+		"hono": "^5.0.5",
+		"jose": "^6.3.1",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.12.4",
 		"@types/node": "^25.5.0",
+		"drizzle-kit": "^0.31.11",
+		"oxfmt": "^0.85.0",
+		"oxlint": "^1.100.0",
 		"typescript": "^5.5.2",
 		"vitest": "~3.2.0",
 		"wrangler": "^4.77.0"

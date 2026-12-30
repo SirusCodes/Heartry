@@ -1,4 +1,6 @@
 import 'dart:developer';
+import 'dart:io' as io;
+import 'dart:math' hide log;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
@@ -10,116 +12,229 @@ import 'package:workmanager/workmanager.dart';
 import '../database/database.dart';
 import '../init_get_it.dart';
 import '../providers/backup_restore_manager_provider.dart';
+import '../services/api_client.dart';
+import '../services/asset_sync_service.dart';
+import '../services/device_service.dart';
+import '../services/sync_service.dart';
+import '../services/sync_engine.dart';
 
-const AndroidNotificationDetails androidNotificationDetails =
-    AndroidNotificationDetails(
-      'heartry_backup',
-      'Backup Notifications',
-      importance: Importance.defaultImportance,
-      silent: true,
-      priority: Priority.defaultPriority,
-      icon: "@mipmap/ic_launcher",
-    );
+const AndroidNotificationDetails androidNotificationDetails = AndroidNotificationDetails(
+  'heartry_backup',
+  'Backup Notifications',
+  importance: Importance.defaultImportance,
+  silent: true,
+  priority: Priority.defaultPriority,
+  icon: "@mipmap/ic_launcher",
+);
 
 const _backupName = "backup-task";
 const _backupTask = "backup";
 
+const _syncName = "sync-task";
+const _syncTask = "sync";
+
 const _deleteBinName = "delete-bin-task";
 const _deleteBinTask = "deleteBin";
+
+Future<bool> shouldRunDriveBackup({
+  required SyncService apiClient,
+  required DeviceService deviceService,
+  Future<bool> Function()? hasSession,
+}) async {
+  if (hasSession != null && !await hasSession()) {
+    return true; // Free Drive backup users unaffected
+  }
+
+  final localDeviceId = await deviceService.getOrCreateDeviceId();
+  final engine = SyncEngine(
+    apiClient: apiClient,
+    hasSession: hasSession,
+    assetService: AssetSyncService(apiClient: apiClient),
+  );
+
+  try {
+    final devices = await deviceService.listDevices();
+    await engine.cacheBackupSettings(devices.backupSettings);
+    if (!devices.backupSettings.driveBackupEnabled) return false;
+    return devices.backupSettings.backupDeviceId == null || devices.backupSettings.backupDeviceId == localDeviceId;
+  } catch (_) {
+    final cached = await engine.getCachedBackupSettings();
+    // Fail closed when signed in, offline, and no cached backup settings exist.
+    if (cached == null) return false;
+    if (!cached.driveBackupEnabled) return false;
+    return cached.backupDeviceId == null || cached.backupDeviceId == localDeviceId;
+  } finally {
+    await engine.dispose();
+  }
+}
+
+Duration computeNightlySyncInitialDelay({DateTime? now, int? jitterMinutes}) {
+  final current = now ?? DateTime.now();
+  final day = current.hour >= 3 ? current.day + 1 : current.day;
+  final jitter = Duration(minutes: jitterMinutes ?? Random().nextInt(60));
+  final target = DateTime(current.year, current.month, day, 3, 0, 0).add(jitter);
+  return target.difference(current);
+}
 
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
-    initGetIt();
+    if (!locator.isRegistered<Database>()) {
+      initGetIt();
+    }
     final sharedprefs = await SharedPreferences.getInstance();
     if (sharedprefs.getBool("hasCompletedOnboarding") != true) {
       return true;
     }
 
-    final container = ProviderContainer();
+    final db = locator<Database>();
 
     if (task == _deleteBinTask) {
-      final db = locator<Database>();
       await db.deleteBinAfter30Days();
 
       // Unregister if bin is empty
       final rows = await db.getBinPoems();
       if (rows.isEmpty) {
-        unregisterDeleteBinWorkmanager();
+        await unregisterDeleteBinWorkmanager();
       }
 
       return true;
     }
 
-    final backupManager = container.read(backupRestoreManagerProvider);
-    try {
-      final file = await backupManager.createBackupFile();
-      final backupHash = await backupManager.getBackupFileHash(file);
-      final isSameAsLastBackup = await backupManager.isSameAsLastBackup(
-        backupHash,
+    if (task == _syncTask) {
+      final httpClient = ApiClient(baseUrl: defaultSyncBaseUrl);
+      final apiClient = SyncService(apiClient: httpClient);
+      final engine = SyncEngine(
+        apiClient: apiClient,
+        hasSession: httpClient.hasSession,
+        assetService: AssetSyncService(apiClient: apiClient),
       );
+      try {
+        if (!await httpClient.hasSession()) {
+          return true;
+        }
+        await engine.syncNow();
+        return true;
+      } catch (e, st) {
+        log("Nightly sync failed: $e", error: e, stackTrace: st);
+        return false;
+      } finally {
+        await engine.dispose();
+        httpClient.close();
+      }
+    }
+
+    if (task != _backupTask) {
+      return true;
+    }
+
+    // Leader-gated Google Drive backup when Cloud Sync is signed in
+    final httpClient = ApiClient(baseUrl: defaultSyncBaseUrl);
+    final apiClient = SyncService(apiClient: httpClient);
+    final deviceService = DeviceService(apiClient: httpClient);
+    final bool allowed;
+    try {
+      allowed = await shouldRunDriveBackup(
+        apiClient: apiClient,
+        deviceService: deviceService,
+        hasSession: httpClient.hasSession,
+      );
+    } finally {
+      httpClient.close();
+    }
+    if (!allowed) {
+      log("Skipping Drive backup: disabled or handled by another device", name: "Backup");
+      return true;
+    }
+
+    final container = ProviderContainer();
+    io.File? backupFile;
+    try {
+      final backupManager = container.read(backupRestoreManagerProvider);
+      backupFile = await backupManager.createBackupFile();
+      final backupHash = await backupManager.getBackupFileHash(backupFile);
+      final isSameAsLastBackup = await backupManager.isSameAsLastBackup(backupHash);
 
       if (isSameAsLastBackup) {
         return true;
       }
 
-      final date = await backupManager.backup(file);
-      sharedprefs.setString("lastBackup", date.toIso8601String());
-      backupManager.setBackupHash(backupHash);
+      final date = await backupManager.backup(backupFile);
+      await sharedprefs.setString("lastBackup", date.toIso8601String());
+      await backupManager.setBackupHash(backupHash);
 
       final dateFomatter = DateFormat.yMMMEd().add_jm();
       await FlutterLocalNotificationsPlugin().show(
         id: 0,
         title: "Your data is safe! 🎉",
         body: "Backup successful at ${dateFomatter.format(DateTime.now())}",
-        notificationDetails: const NotificationDetails(
-          android: androidNotificationDetails,
-        ),
+        notificationDetails: const NotificationDetails(android: androidNotificationDetails),
       );
     } catch (e, st) {
       await FlutterLocalNotificationsPlugin().show(
         id: 0,
-        title: e.toString(),
-        body: st.toString(),
-        notificationDetails: const NotificationDetails(
-          android: androidNotificationDetails,
-        ),
+        title: "Backup failed",
+        body: "Automatic backup failed. Please try again later.",
+        notificationDetails: const NotificationDetails(android: androidNotificationDetails),
       );
 
       log("Backup failed: $e", error: e, stackTrace: st);
       return false;
+    } finally {
+      if (backupFile != null && backupFile.existsSync()) {
+        try {
+          await backupFile.delete();
+        } catch (_) {}
+      }
+      container.dispose();
     }
     return true;
   });
 }
 
 Future<void> initWorkmanager() async {
-  Workmanager().initialize(callbackDispatcher);
+  await Workmanager().initialize(callbackDispatcher);
 }
 
-void registerBackupWorkmanager() {
+Future<void> registerSyncWorkmanager() async {
+  final initialDelay = computeNightlySyncInitialDelay();
+  await Workmanager().registerPeriodicTask(
+    _syncName,
+    _syncTask,
+    frequency: const Duration(days: 1),
+    initialDelay: initialDelay,
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    backoffPolicy: BackoffPolicy.exponential,
+    backoffPolicyDelay: const Duration(minutes: 5),
+    constraints: Constraints(networkType: NetworkType.connected, requiresBatteryNotLow: true),
+  );
+}
+
+Future<void> unregisterSyncWorkmanager() async {
+  await Workmanager().cancelByUniqueName(_syncName);
+}
+
+Future<void> registerBackupWorkmanager() async {
   final now = DateTime.now();
-  final day = now.hour > 2 ? now.day + 1 : now.day;
+  final day = now.hour >= 2 ? now.day + 1 : now.day;
   final startBackupAt = DateTime(now.year, now.month, day, 2, 0, 0);
 
   const backupFrequency = Duration(days: 1);
 
-  Workmanager().registerPeriodicTask(
+  await Workmanager().registerPeriodicTask(
     _backupName,
     _backupTask,
     frequency: backupFrequency,
     initialDelay: startBackupAt.difference(now),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
     backoffPolicy: BackoffPolicy.linear,
     backoffPolicyDelay: const Duration(seconds: 10),
-    constraints: Constraints(
-      networkType: NetworkType.connected,
-      requiresBatteryNotLow: true,
-    ),
+    constraints: Constraints(networkType: NetworkType.connected, requiresBatteryNotLow: true),
   );
 }
 
-void unregisterBackupWorkmanager() {
-  Workmanager().cancelByUniqueName(_backupName);
+Future<void> unregisterBackupWorkmanager() async {
+  await Workmanager().cancelByUniqueName(_backupName);
 }
 
 Future<void> registerDeleteBinWorkmanager() async {
@@ -127,13 +242,11 @@ Future<void> registerDeleteBinWorkmanager() async {
     _deleteBinName,
     _deleteBinTask,
     frequency: const Duration(days: 1),
-    constraints: Constraints(
-      requiresBatteryNotLow: true,
-      networkType: NetworkType.notRequired,
-    ),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    constraints: Constraints(requiresBatteryNotLow: true, networkType: NetworkType.notRequired),
   );
 }
 
-void unregisterDeleteBinWorkmanager() {
-  Workmanager().cancelByUniqueName(_deleteBinName);
+Future<void> unregisterDeleteBinWorkmanager() async {
+  await Workmanager().cancelByUniqueName(_deleteBinName);
 }

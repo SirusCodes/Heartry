@@ -6,9 +6,7 @@ final multiSelectEnabledProvider = Provider(
   dependencies: [selectedPoemsProvider],
 );
 
-final selectedPoemsProvider = NotifierProvider<SelectedPoems, List<PoemModel>>(
-  SelectedPoems.new,
-);
+final selectedPoemsProvider = NotifierProvider<SelectedPoems, List<PoemModel>>(SelectedPoems.new);
 
 class SelectedPoems extends Notifier<List<PoemModel>> {
   @override

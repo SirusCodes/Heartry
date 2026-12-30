@@ -22,9 +22,7 @@ class RestoreBackupsScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           child: switch (restoreState) {
-            FoundBackupsRestoreState() => _RestoreBackupsListView(
-              state: restoreState,
-            ),
+            FoundBackupsRestoreState() => _RestoreBackupsListView(state: restoreState),
             _ => const RestoreLoadingWidget(message: "Loading backups..."),
           },
         ),
@@ -51,9 +49,7 @@ class _RestoreBackupsListView extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(
           "Select a backup to view its poems and restore.",
-          style: textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
+          style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
         Expanded(
@@ -70,10 +66,7 @@ class _RestoreBackupsListView extends ConsumerWidget {
                 final backup = state.backups[index];
                 final isSelected = backup.$1 == state.selectedBackupId;
 
-                return _BackupOptionCard(
-                  isSelected: isSelected,
-                  backup: backup,
-                );
+                return _BackupOptionCard(isSelected: isSelected, backup: backup);
               },
             ),
           ),
@@ -85,9 +78,7 @@ class _RestoreBackupsListView extends ConsumerWidget {
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton(
-                onPressed: state.selectedBackupId != null
-                    ? () => _restore(ref, context)
-                    : null,
+                onPressed: state.selectedBackupId != null ? () => _restore(ref, context) : null,
                 child: const Text('Preview & Restore'),
               ),
             ),
@@ -98,9 +89,7 @@ class _RestoreBackupsListView extends ConsumerWidget {
   }
 
   void _restore(WidgetRef ref, BuildContext context) {
-    ref
-        .read(restoreManagerProvider.notifier)
-        .selectBackupForPreview(state.selectedBackupId!);
+    ref.read(restoreManagerProvider.notifier).selectBackupForPreview(state.selectedBackupId!);
     context.push(RestorePreviewScreen.routePath);
   }
 }
@@ -119,21 +108,13 @@ class _BackupOptionCard extends ConsumerWidget {
       elevation: isSelected ? 3 : 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected
-              ? Theme.of(context).colorScheme.primary
-              : Colors.transparent,
-          width: 2,
-        ),
+        side: BorderSide(color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent, width: 2),
       ),
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Radio<String>(value: backup.$1),
-        title: Text(
-          formattedDate,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text(formattedDate, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text("Backup ID: ${backup.$1}"),
         onTap: () {
           ref.read(restoreManagerProvider.notifier).selectBackup(backup.$1);

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../database/config.dart';
 import '../database/database.dart';
 import '../screens/about_screen/about_screen.dart';
-import '../screens/backup_setting_screen/backup_setting_screen.dart';
 import '../screens/bin_screen/bin_screen.dart';
 import '../screens/image_screen/custom_template_creator.dart';
 import '../screens/image_screen/image_screen.dart';
@@ -18,9 +17,12 @@ import '../screens/reader_screen/reader_screen.dart';
 import '../screens/restore_screen/restore_backups_screen.dart';
 import '../screens/restore_screen/restore_preview_screen.dart';
 import '../screens/restore_screen/restore_screen.dart';
-import '../screens/restore_screen/restore_success_screen.dart';
 import '../screens/settings_screen/settings_screen.dart';
 import '../screens/share_images_screen/share_images_screen.dart';
+import '../screens/sync_screen/sync_conflict_detail_screen.dart';
+import '../screens/sync_screen/sync_conflicts_screen.dart';
+import '../screens/sync_screen/sync_settings_screen.dart';
+import '../screens/sync_setup_screen/sync_setup_screen.dart';
 import '../screens/writing_screen/writing_screen.dart';
 
 class RootInitialScreen extends ConsumerWidget {
@@ -34,6 +36,7 @@ class RootInitialScreen extends ConsumerWidget {
     return configAsync.when(
       data: (config) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
           if (config.hasCompletedOnboarding) {
             context.go(PoemScreen.routePath);
           } else {
@@ -43,8 +46,7 @@ class RootInitialScreen extends ConsumerWidget {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       },
       error: (err, st) => Scaffold(body: Center(child: Text("$err"))),
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
     );
   }
 }
@@ -52,44 +54,19 @@ class RootInitialScreen extends ConsumerWidget {
 final GoRouter goRouter = GoRouter(
   initialLocation: '/',
   routes: [
-    GoRoute(
-      path: RootInitialScreen.routePath,
-      builder: (context, state) => const RootInitialScreen(),
-    ),
-    GoRoute(
-      path: IntroScreen.routePath,
-      builder: (context, state) => const IntroScreen(),
-    ),
-    GoRoute(
-      path: RestoreScreen.routePath,
-      builder: (context, state) => const RestoreScreen(),
-    ),
-    GoRoute(
-      path: RestoreBackupsScreen.routePath,
-      builder: (context, state) => const RestoreBackupsScreen(),
-    ),
-    GoRoute(
-      path: RestorePreviewScreen.routePath,
-      builder: (context, state) => const RestorePreviewScreen(),
-    ),
-    GoRoute(
-      path: RestoreSuccessScreen.routePath,
-      builder: (context, state) => const RestoreSuccessScreen(),
-    ),
-    GoRoute(
-      path: PoemScreen.routePath,
-      builder: (context, state) => const PoemScreen(),
-    ),
-    GoRoute(
-      path: WritingScreen.routePath,
-      builder: (context, state) => const WritingScreen(),
-    ),
+    GoRoute(path: RootInitialScreen.routePath, builder: (context, state) => const RootInitialScreen()),
+    GoRoute(path: IntroScreen.routePath, builder: (context, state) => const IntroScreen()),
+    GoRoute(path: RestoreScreen.routePath, builder: (context, state) => const RestoreScreen()),
+    GoRoute(path: RestoreBackupsScreen.routePath, builder: (context, state) => const RestoreBackupsScreen()),
+    GoRoute(path: RestorePreviewScreen.routePath, builder: (context, state) => const RestorePreviewScreen()),
+    GoRoute(path: PoemScreen.routePath, builder: (context, state) => const PoemScreen()),
+    GoRoute(path: WritingScreen.routePath, builder: (context, state) => const WritingScreen()),
     GoRoute(
       path: WritingScreen.routePathWithId,
       builder: (context, state) {
         final idStr = state.pathParameters['id'];
         final id = idStr != null ? int.tryParse(idStr) : null;
-        final extraModel = state.extra as PoemModel?;
+        final extraModel = state.extra is PoemModel ? state.extra as PoemModel : null;
         return WritingScreen(model: extraModel, poemId: id);
       },
     ),
@@ -98,19 +75,22 @@ final GoRouter goRouter = GoRouter(
       builder: (context, state) {
         final idStr = state.pathParameters['id'];
         final id = idStr != null ? int.tryParse(idStr) : null;
-        final extraModel = state.extra as PoemModel?;
+        final extraModel = state.extra is PoemModel ? state.extra as PoemModel : null;
         final isFromBin = state.uri.queryParameters['bin'] == 'true';
-        return ReaderScreen(
-          model: extraModel,
-          poemId: id,
-          isFromBin: isFromBin,
-        );
+        return ReaderScreen(model: extraModel, poemId: id, isFromBin: isFromBin);
       },
     ),
     GoRoute(
       path: ImageScreen.routePath,
+      redirect: (context, state) {
+        final extra = state.extra;
+        if (extra is! Map<String, dynamic> || extra['poem'] is! Delta) {
+          return PoemScreen.routePath;
+        }
+        return null;
+      },
       builder: (context, state) {
-        final params = state.extra as Map<String, dynamic>;
+        final params = state.extra! as Map<String, dynamic>;
         return ImageScreen(
           title: params['title'] as String?,
           poet: params['poet'] as String?,
@@ -118,40 +98,42 @@ final GoRouter goRouter = GoRouter(
         );
       },
     ),
-    GoRoute(
-      path: CustomTemplateCreator.routePath,
-      builder: (context, state) => const CustomTemplateCreator(),
-    ),
+    GoRoute(path: CustomTemplateCreator.routePath, builder: (context, state) => const CustomTemplateCreator()),
     GoRoute(
       path: ShareImagesScreen.routePath,
+      redirect: (context, state) {
+        if (state.extra is! List<String>) {
+          return PoemScreen.routePath;
+        }
+        return null;
+      },
       builder: (context, state) {
-        final images = state.extra as List<String>;
+        final images = state.extra! as List<String>;
         return ShareImagesScreen(images: images);
       },
     ),
+    GoRoute(path: SettingsScreen.routePath, builder: (context, state) => const SettingsScreen()),
+    GoRoute(path: ProfileScreen.routePath, builder: (context, state) => const ProfileScreen()),
+    GoRoute(path: PersonalizeScreen.routePath, builder: (context, state) => const PersonalizeScreen()),
+    GoRoute(path: '/backup', redirect: (context, state) => SyncSettingsScreen.routePath),
+    GoRoute(path: SyncSettingsScreen.routePath, builder: (context, state) => const SyncSettingsScreen()),
     GoRoute(
-      path: SettingsScreen.routePath,
-      builder: (context, state) => const SettingsScreen(),
+      path: SyncSetupScreen.routePath,
+      builder: (context, state) => SyncSetupScreen(
+        isOnboarding: state.uri.queryParameters['onboarding'] == 'true',
+        defaultCloudSyncOn: state.uri.queryParameters['defaultCloudSyncOn'] == 'true',
+      ),
     ),
+    GoRoute(path: SyncConflictsScreen.routePath, builder: (context, state) => const SyncConflictsScreen()),
     GoRoute(
-      path: ProfileScreen.routePath,
-      builder: (context, state) => const ProfileScreen(),
+      path: SyncConflictDetailScreen.routePath,
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+        final extra = state.extra is SyncConflictModel ? state.extra as SyncConflictModel : null;
+        return SyncConflictDetailScreen(conflictId: id, conflict: extra);
+      },
     ),
-    GoRoute(
-      path: PersonalizeScreen.routePath,
-      builder: (context, state) => const PersonalizeScreen(),
-    ),
-    GoRoute(
-      path: BackupSettingScreen.routePath,
-      builder: (context, state) => const BackupSettingScreen(),
-    ),
-    GoRoute(
-      path: BinScreen.routePath,
-      builder: (context, state) => const BinScreen(),
-    ),
-    GoRoute(
-      path: AboutScreen.routePath,
-      builder: (context, state) => const AboutScreen(),
-    ),
+    GoRoute(path: BinScreen.routePath, builder: (context, state) => const BinScreen()),
+    GoRoute(path: AboutScreen.routePath, builder: (context, state) => const AboutScreen()),
   ],
 );

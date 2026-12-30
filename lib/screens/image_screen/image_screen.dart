@@ -23,12 +23,7 @@ import 'custom_template_creator.dart';
 import '../share_images_screen/share_images_screen.dart';
 
 class ImageScreen extends StatefulWidget {
-  const ImageScreen({
-    super.key,
-    required this.title,
-    required this.poem,
-    required this.poet,
-  });
+  const ImageScreen({super.key, required this.title, required this.poem, required this.poet});
 
   static const String routePath = '/image';
 
@@ -45,6 +40,7 @@ class _ImageScreenState extends State<ImageScreen> {
 
   Template? selectedTemplate;
   List<Template> _templates = [];
+  final Map<int, int> _templateServerVersions = {};
   bool _isLoadingTemplates = true;
 
   @override
@@ -57,30 +53,23 @@ class _ImageScreenState extends State<ImageScreen> {
     try {
       final dbModels = await locator<Database>().getTemplates();
       setState(() {
+        _templateServerVersions.clear();
+        for (final t in dbModels) {
+          if (t.id != null) {
+            _templateServerVersions[t.id!] = t.serverVersion;
+          }
+        }
         _templates = dbModels
-            .map(
-              (t) => Template(
-                id: t.id,
-                name: t.name,
-                data: t.data,
-                isDefault: t.isDefault,
-              ),
-            )
+            .map((t) => Template(id: t.id, name: t.name, data: t.data, isDefault: t.isDefault))
             .toList();
 
         if (_templates.isNotEmpty && selectedTemplate == null) {
-          selectedTemplate = _templates.firstWhere(
-            (t) => t.isDefault,
-            orElse: () => _templates.first,
-          );
+          selectedTemplate = _templates.firstWhere((t) => t.isDefault, orElse: () => _templates.first);
         } else if (selectedTemplate != null) {
           // Keep active selection matching by ID/name
           selectedTemplate = _templates.firstWhere(
             (t) => t.id == selectedTemplate!.id,
-            orElse: () => _templates.firstWhere(
-              (t) => t.isDefault,
-              orElse: () => _templates.first,
-            ),
+            orElse: () => _templates.firstWhere((t) => t.isDefault, orElse: () => _templates.first),
           );
         }
         _isLoadingTemplates = false;
@@ -96,36 +85,28 @@ class _ImageScreenState extends State<ImageScreen> {
     showDialog<void>(
       context: context,
       builder: (context) {
-        return SaveTemplateDialog(
-          rootLayer: rootLayer,
-          onSaved: _loadTemplates,
-        );
+        return SaveTemplateDialog(rootLayer: rootLayer, onSaved: _loadTemplates);
       },
     );
   }
 
   Future<void> _saveExistingTemplate(ImageLayer rootLayer) async {
     final serialized = rootLayer.toJson();
-    if (serialized != null &&
-        selectedTemplate != null &&
-        selectedTemplate!.id != null) {
+    if (serialized != null && selectedTemplate != null && selectedTemplate!.id != null) {
       final updatedModel = TemplateModel(
         id: selectedTemplate!.id!,
         name: selectedTemplate!.name,
         data: json.encode(serialized),
         isDefault: false,
+        serverVersion: _templateServerVersions[selectedTemplate!.id!] ?? 0,
+        isDirty: true,
       );
       await locator<Database>().updateTemplate(updatedModel);
       await _loadTemplates();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Template "${selectedTemplate!.name}" updated successfully!',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Template "${selectedTemplate!.name}" updated successfully!')));
       }
     }
   }
@@ -161,8 +142,7 @@ class _ImageScreenState extends State<ImageScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.check_rounded),
-            onPressed: () =>
-                onSharePressed(context, imageController.poemSeparated.length),
+            onPressed: () => onSharePressed(context, imageController.poemSeparated.length),
           ),
         ],
       ),
@@ -221,9 +201,7 @@ class _ImageScreenState extends State<ImageScreen> {
                           },
                           onCreateTemplate: () async {
                             context.pop();
-                            final newTemplate = await context.push<Template?>(
-                              CustomTemplateCreator.routePath,
-                            );
+                            final newTemplate = await context.push<Template?>(CustomTemplateCreator.routePath);
                             if (newTemplate != null) {
                               await _loadTemplates();
                               setState(() {
@@ -232,10 +210,7 @@ class _ImageScreenState extends State<ImageScreen> {
                             }
                           },
                           onTemplateSelected: (template) async {
-                            if (_hasImageBackground(
-                              template,
-                              imageController,
-                            )) {
+                            if (_hasImageBackground(template, imageController)) {
                               final picker = ImagePicker();
                               final picked = await picker.pickImage(
                                 source: ImageSource.gallery,
@@ -247,11 +222,8 @@ class _ImageScreenState extends State<ImageScreen> {
                                 final bytes = await picked.readAsBytes();
                                 final base64Str = base64Encode(bytes);
 
-                                final layer = template.getLayers(
-                                  imageController,
-                                );
-                                final imageLayer = layer
-                                    .findLayer<ImageBackgroundLayer>();
+                                final layer = template.getLayers(imageController);
+                                final imageLayer = layer.findLayer<ImageBackgroundLayer>();
                                 if (imageLayer != null) {
                                   imageLayer.imageBase64.value = base64Str;
                                 }
@@ -285,6 +257,8 @@ class _ImageScreenState extends State<ImageScreen> {
                                   name: template.name,
                                   data: template.data,
                                   isDefault: template.isDefault,
+                                  serverVersion: _templateServerVersions[template.id!] ?? 0,
+                                  isDirty: true,
                                 ),
                               );
                               await _loadTemplates();
@@ -304,12 +278,7 @@ class _ImageScreenState extends State<ImageScreen> {
                 scrollDirection: Axis.horizontal,
                 children: layer
                     .getEditingOptions(context)
-                    .map(
-                      (e) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                        child: e,
-                      ),
-                    )
+                    .map((e) => Padding(padding: const EdgeInsets.symmetric(horizontal: 8.0), child: e))
                     .toList(),
               ),
             ),
@@ -343,11 +312,8 @@ class _ImageScreenState extends State<ImageScreen> {
 
     if (images.length != numberOfPages) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Couldn't create the image, please try again."),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text("Couldn't create the image, please try again.")));
       }
       return;
     }
@@ -371,10 +337,7 @@ class _ImageScreenState extends State<ImageScreen> {
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text("How would you like to share?"),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 24.0,
-          vertical: 10,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
         children: [
           ElevatedButton(
             onPressed: () async {
@@ -401,16 +364,12 @@ class _ImageScreenState extends State<ImageScreen> {
           text:
               "Made using Heartry 💜\n"
               "Download at https://play.google.com/store/apps/details?id=com.darshan.heartry",
-          files: images
-              .map((img) => XFile(img, mimeType: "image/png"))
-              .toList(),
+          files: images.map((img) => XFile(img, mimeType: "image/png")).toList(),
         ),
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Sharing failed: ${e.toString()}")),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Sharing failed: ${e.toString()}")));
       }
 
       rethrow;
@@ -424,9 +383,7 @@ class _ImageScreenState extends State<ImageScreen> {
       barrierDismissible: false,
       builder: (context) {
         return const Dialog(
-          child: Material(
-            child: Center(heightFactor: 3, child: CircularProgressIndicator()),
-          ),
+          child: Material(child: Center(heightFactor: 3, child: CircularProgressIndicator())),
         );
       },
     );
@@ -435,10 +392,7 @@ class _ImageScreenState extends State<ImageScreen> {
   /// Captures the current page and writes it to a PNG in the temporary
   /// directory. Returns the file path, or `null` if the capture failed.
   Future<String?> _getImage(int index) async {
-    final imgBytes = await _screenshot.capture(
-      pixelRatio: 2,
-      delay: const Duration(milliseconds: 100),
-    );
+    final imgBytes = await _screenshot.capture(pixelRatio: 2, delay: const Duration(milliseconds: 100));
 
     if (imgBytes == null) return null;
 
@@ -446,10 +400,7 @@ class _ImageScreenState extends State<ImageScreen> {
 
     final time = DateTime.now().millisecondsSinceEpoch;
 
-    final p = path.join(
-      tmpDir.path,
-      "${_fileNameFor(widget.title)}-$time-$index.png",
-    );
+    final p = path.join(tmpDir.path, "${_fileNameFor(widget.title)}-$time-$index.png");
 
     // Wait for the bytes to be fully written before the path is handed to
     // the share sheet, otherwise the receiving app can read a partial file.
@@ -545,16 +496,11 @@ class _TemplateSelector extends StatelessWidget {
                         child: FilledButton.icon(
                           key: const Key('create_custom_template_button'),
                           onPressed: onCreateTemplate,
-                          icon: const Icon(
-                            Icons.add_circle_outline_rounded,
-                            size: 20,
-                          ),
+                          icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
                           label: const Text("Create Custom"),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                         ),
                       ),
@@ -566,9 +512,7 @@ class _TemplateSelector extends StatelessWidget {
                           label: const Text("Save Current"),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                         ),
                       ),
@@ -586,29 +530,21 @@ class _TemplateSelector extends StatelessWidget {
               child: ListView.builder(
                 controller: scrollController,
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20.0,
-                  vertical: 12.0,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
                 itemCount: templates.length,
                 itemBuilder: (context, index) {
                   final template = templates[index];
-                  final isSelected =
-                      selectedTemplate.id != null && template.id != null
+                  final isSelected = selectedTemplate.id != null && template.id != null
                       ? selectedTemplate.id == template.id
                       : selectedTemplate.name == template.name;
 
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4.0),
                     child: ListTile(
-                      tileColor: isSelected
-                          ? colorScheme.primary.withAlpha(30)
-                          : null,
+                      tileColor: isSelected ? colorScheme.primary.withAlpha(30) : null,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: isSelected
-                            ? BorderSide(color: colorScheme.primary, width: 2)
-                            : BorderSide.none,
+                        side: isSelected ? BorderSide(color: colorScheme.primary, width: 2) : BorderSide.none,
                       ),
                       leading: template.getIcon(context),
                       title: Text(template.name),

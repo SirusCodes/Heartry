@@ -7,12 +7,7 @@ part 'backup_model.g.dart';
 
 @JsonSerializable()
 class BackupModel {
-  const BackupModel({
-    required this.poems,
-    required this.prefs,
-    required this.image,
-    this.templates,
-  });
+  const BackupModel({required this.poems, required this.prefs, required this.image, this.templates});
 
   @PoemModelConverter()
   final List<PoemModel> poems;
@@ -21,8 +16,7 @@ class BackupModel {
 
   final List<Map<String, dynamic>>? templates;
 
-  factory BackupModel.fromJson(Map<String, dynamic> json) =>
-      _$BackupModelFromJson(json);
+  factory BackupModel.fromJson(Map<String, dynamic> json) => _$BackupModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$BackupModelToJson(this);
 }

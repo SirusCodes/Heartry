@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/image_controller.dart';
 import '../core/image_layer.dart';
 
@@ -10,12 +12,7 @@ class Template {
   final String data;
   final bool isDefault;
 
-  Template({
-    this.id,
-    required this.name,
-    required this.data,
-    this.isDefault = false,
-  });
+  Template({this.id, required this.name, required this.data, this.isDefault = false});
 
   ImageLayer getLayers(ImageController controller) {
     final Map<String, dynamic> decoded = json.decode(data);
@@ -34,17 +31,12 @@ class Template {
   }
 }
 
-ImageLayer buildLayerChainFromJson(
-  Map<String, dynamic> jsonMap,
-  ImageController controller,
-) {
+ImageLayer buildLayerChainFromJson(Map<String, dynamic> jsonMap, ImageController controller) {
   final typeString = jsonMap['type'] as String;
   final type = LayerType.fromValue(typeString);
   final nextJson = jsonMap['next'] as Map<String, dynamic>?;
 
-  final ImageLayer? nextLayer = nextJson != null
-      ? buildLayerChainFromJson(nextJson, controller)
-      : null;
+  final ImageLayer? nextLayer = nextJson != null ? buildLayerChainFromJson(nextJson, controller) : null;
 
   switch (type) {
     case LayerType.solidBackground:

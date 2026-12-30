@@ -6,9 +6,7 @@ import 'package:heartry/image_builder/core/image_layer.dart';
 import 'package:heartry/image_builder/templates/template.dart';
 
 void main() {
-  testWidgets('Recursive serialization and reconstruction works', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Recursive serialization and reconstruction works', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -54,9 +52,7 @@ void main() {
     );
   });
 
-  testWidgets('Layer traversal finds image background by runtime type', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Layer traversal finds image background by runtime type', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(

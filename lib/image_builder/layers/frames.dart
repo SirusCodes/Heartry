@@ -7,10 +7,7 @@ sealed class FrameLayer extends ImageLayer {
 class FrostedGlassLayer extends FrameLayer {
   const FrostedGlassLayer({super.key, super.nextLayer});
 
-  factory FrostedGlassLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory FrostedGlassLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     return FrostedGlassLayer(nextLayer: nextLayer!);
   }
 
@@ -33,10 +30,7 @@ class FrostedGlassLayer extends FrameLayer {
             gradient: LinearGradient(
               end: Alignment.topLeft,
               begin: Alignment.bottomRight,
-              colors: <Color>[
-                Colors.white.withValues(alpha: .2),
-                Colors.white.withValues(alpha: .05),
-              ],
+              colors: <Color>[Colors.white.withValues(alpha: .2), Colors.white.withValues(alpha: .05)],
             ),
             borderRadius: BorderRadius.circular(30),
           ),

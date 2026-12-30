@@ -1,9 +1,11 @@
 import 'dart:convert';
+
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heartry/database/database.dart';
 import 'package:heartry/models/backup_model/backup_model.dart';
 import 'package:heartry/models/converters.dart';
+import 'package:heartry/providers/backup_restore_manager_provider.dart';
 
 void main() {
   group('Backup and Restore Null Safety Tests', () {
@@ -76,10 +78,8 @@ void main() {
       expect(backup.poems.first.poemRich, isA<Delta>());
     });
 
-    test(
-      'BackupModel deserializes JSON decoded string with untyped List prefs',
-      () {
-        const jsonString = '''
+    test('BackupModel deserializes JSON decoded string with untyped List prefs', () {
+      const jsonString = '''
       {
         "poems": [
           {
@@ -95,52 +95,39 @@ void main() {
       }
       ''';
 
-        final jsonMap = json.decode(jsonString) as Map<String, dynamic>;
-        final backup = BackupModel.fromJson(jsonMap);
-        expect(backup.poems.length, 1);
-        expect(backup.prefs["categories"], isA<List>());
-      },
-    );
+      final jsonMap = json.decode(jsonString) as Map<String, dynamic>;
+      final backup = BackupModel.fromJson(jsonMap);
+      expect(backup.poems.length, 1);
+      expect(backup.prefs["categories"], isA<List>());
+    });
 
-    test(
-      'Empty poemRich is normalized from plain text poem at restore level',
-      () {
-        final legacyPoem = PoemModel(
-          id: 100,
-          title: "Legacy Plain Text Poem",
-          poem: "Line 1\nLine 2",
-          poemRich: Delta(),
-        );
+    test('Empty poemRich is normalized from plain text poem at restore level', () {
+      final legacyPoem = PoemModel(
+        id: 100,
+        title: "Legacy Plain Text Poem",
+        poem: "Line 1\nLine 2",
+        poemRich: Delta(),
+        serverVersion: 0,
+        isDirty: true,
+        isHardDeleted: false,
+      );
 
-        final isRichEmpty =
-            legacyPoem.poemRich.isEmpty ||
-            legacyPoem.poemRich.operations.isEmpty ||
-            legacyPoem.poemRich.operations.every(
-              (op) => op.data.toString().trim().isEmpty,
-            );
+      final isRichEmpty =
+          legacyPoem.poemRich.isEmpty ||
+          legacyPoem.poemRich.operations.isEmpty ||
+          legacyPoem.poemRich.operations.every((op) => op.data.toString().trim().isEmpty);
 
-        expect(isRichEmpty, true);
+      expect(isRichEmpty, true);
 
-        final text = legacyPoem.poem.endsWith('\n')
-            ? legacyPoem.poem
-            : '${legacyPoem.poem}\n';
-        final normalizedPoem = legacyPoem.copyWith(
-          poemRich: Delta()..insert(text),
-        );
+      final text = legacyPoem.poem.endsWith('\n') ? legacyPoem.poem : '${legacyPoem.poem}\n';
+      final normalizedPoem = legacyPoem.copyWith(poemRich: Delta()..insert(text));
 
-        expect(normalizedPoem.poemRich.isEmpty, false);
-        expect(
-          normalizedPoem.poemRich.operations.first.data,
-          "Line 1\nLine 2\n",
-        );
-      },
-    );
+      expect(normalizedPoem.poemRich.isEmpty, false);
+      expect(normalizedPoem.poemRich.operations.first.data, "Line 1\nLine 2\n");
+    });
 
     test('Old backup cleanup retains at most 5 backups', () {
-      final mockBackups = List.generate(
-        8,
-        (index) => 'backup_id_$index',
-      );
+      final mockBackups = List.generate(8, (index) => 'backup_id_$index');
 
       final backupsToDelete = <String>[];
       for (int i = 0; i < mockBackups.length; i++) {
@@ -152,6 +139,18 @@ void main() {
       expect(mockBackups.length - backupsToDelete.length, 5);
       expect(backupsToDelete.length, 3);
       expect(backupsToDelete, ['backup_id_5', 'backup_id_6', 'backup_id_7']);
+    });
+
+    test('Legacy template JSON missing sync fields deserializes with defaults', () {
+      final legacyTemplateJson = <String, dynamic>{'id': 1, 'name': 'Classic', 'data': '{}'};
+
+      final template = BackupRestoreManagerProvider.templateFromBackupJson(legacyTemplateJson);
+      expect(template.id, 1);
+      expect(template.name, 'Classic');
+      expect(template.data, '{}');
+      expect(template.isDefault, false);
+      expect(template.serverVersion, 0);
+      expect(template.isDirty, true);
     });
   });
 }

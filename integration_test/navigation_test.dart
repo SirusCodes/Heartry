@@ -62,7 +62,7 @@ Full Navigation Flow: Onboarding, Poems list, Settings traversal, and browser fa
       final settingsList = [
         {'route': '/profile', 'text': 'Profile'},
         {'route': '/personalize', 'text': 'Personalize'},
-        {'route': '/backup', 'text': 'Backup Setting'},
+        {'route': '/backup', 'text': 'Backup & Sync'},
         {'route': '/bin', 'text': 'Bin'},
         {'route': '/about', 'text': 'About'},
       ];

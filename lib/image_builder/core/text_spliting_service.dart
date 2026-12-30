@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/quill_delta.dart';
 
@@ -25,8 +26,7 @@ class TextSplittingService {
   final TextStyle _textStyle;
 
   List<Delta> getPoemSeparated(double textScale) {
-    final double spaceForPoemX =
-        constraints.maxWidth - contentPadding.horizontal;
+    final double spaceForPoemX = constraints.maxWidth - contentPadding.horizontal;
 
     // getting title height
     double titleHeight = 0;
@@ -54,11 +54,7 @@ class TextSplittingService {
     ).height;
     poetHeight += POEM_SPACING;
 
-    final double spaceForPoemY =
-        constraints.maxHeight -
-        contentPadding.vertical -
-        titleHeight -
-        poetHeight;
+    final double spaceForPoemY = constraints.maxHeight - contentPadding.vertical - titleHeight - poetHeight;
 
     final pages = _getPoemPages(
       availableHeight: spaceForPoemY,
@@ -70,9 +66,7 @@ class TextSplittingService {
       spaceForPoemY: spaceForPoemY,
     );
 
-    return pages
-        .map((page) => _combineLines(_removeEmptyStartAndEnds(page)))
-        .toList();
+    return pages.map((page) => _combineLines(_removeEmptyStartAndEnds(page))).toList();
   }
 
   bool _isLineEmpty(Delta line) {
@@ -191,13 +185,7 @@ class TextSplittingService {
     // Priority 3: Split the first line itself
     // since not even one whole line fits
     final lineToSplit = remainingLines.first;
-    final (firstPart, remaining) = _splitLine(
-      context,
-      textScale,
-      lineToSplit,
-      maxWidth,
-      availableHeight,
-    );
+    final (firstPart, remaining) = _splitLine(context, textScale, lineToSplit, maxWidth, availableHeight);
 
     if (_isEmptyDelta(firstPart) && availableHeight == spaceForPoemY) {
       // Safety guard: if we are on a fresh page and not even the first word
@@ -211,9 +199,7 @@ class TextSplittingService {
       if (insert is String) {
         final words = insert.split(" ");
         final firstWord = words.first;
-        final rest = insert.substring(
-          math.min(firstWord.length + 1, insert.length),
-        );
+        final rest = insert.substring(math.min(firstWord.length + 1, insert.length));
         pages.last.add(Delta()..insert(firstWord, firstOp.attributes));
 
         if (rest.isNotEmpty) {
@@ -371,17 +357,11 @@ class TextSplittingService {
     required double maxWidth,
     required String fontFamily,
   }) {
-    final style = _textStyle.copyWith(
-      fontSize: fontSize,
-      fontFamily: fontFamily,
-    );
+    final style = _textStyle.copyWith(fontSize: fontSize, fontFamily: fontFamily);
     final textSpan = deltaToTextSpan(lineDelta, style);
 
-    final painter = TextPainter(
-      text: textSpan,
-      textScaler: TextScaler.linear(scale),
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: maxWidth);
+    final painter = TextPainter(text: textSpan, textScaler: TextScaler.linear(scale), textDirection: TextDirection.ltr)
+      ..layout(maxWidth: maxWidth);
 
     return painter.size;
   }

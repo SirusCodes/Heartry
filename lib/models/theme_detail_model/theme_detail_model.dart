@@ -15,8 +15,7 @@ class ThemeDetailModel {
   @NullableColorConverter()
   final Color? accentColor;
 
-  factory ThemeDetailModel.fromJson(Map<String, dynamic> json) =>
-      _$ThemeDetailModelFromJson(json);
+  factory ThemeDetailModel.fromJson(Map<String, dynamic> json) => _$ThemeDetailModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$ThemeDetailModelToJson(this);
 
@@ -25,10 +24,7 @@ class ThemeDetailModel {
   }
 
   ThemeDetailModel copyWith({ThemeType? themeType, Color? accentColor}) {
-    return ThemeDetailModel(
-      themeType: themeType ?? this.themeType,
-      accentColor: accentColor ?? this.accentColor,
-    );
+    return ThemeDetailModel(themeType: themeType ?? this.themeType, accentColor: accentColor ?? this.accentColor);
   }
 
   @override
@@ -42,8 +38,6 @@ class ThemeDetailModel {
     if (other.runtimeType != runtimeType) {
       return false;
     }
-    return other is ThemeDetailModel &&
-        themeType == other.themeType &&
-        accentColor == other.accentColor;
+    return other is ThemeDetailModel && themeType == other.themeType && accentColor == other.accentColor;
   }
 }

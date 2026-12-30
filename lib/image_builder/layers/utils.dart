@@ -9,10 +9,7 @@ class PaddingLayer extends UtilsLayer {
 
   final EdgeInsets padding;
 
-  factory PaddingLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory PaddingLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     final h = (json['horizontal'] as num?)?.toDouble() ?? 40.0;
     final v = (json['vertical'] as num?)?.toDouble() ?? 50.0;
     return PaddingLayer(
@@ -26,12 +23,7 @@ class PaddingLayer extends UtilsLayer {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'type': type.value,
-      'horizontal': padding.left,
-      'vertical': padding.top,
-      'next': super.toJson(),
-    };
+    return {'type': type.value, 'horizontal': padding.left, 'vertical': padding.top, 'next': super.toJson()};
   }
 
   @override
@@ -46,19 +38,11 @@ class PaddingLayer extends UtilsLayer {
 }
 
 class PageCounterLayer extends UtilsLayer {
-  const PageCounterLayer({
-    super.key,
-    super.nextLayer,
-    required this.controller,
-  });
+  const PageCounterLayer({super.key, super.nextLayer, required this.controller});
 
   final ImageController controller;
 
-  factory PageCounterLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-    ImageController controller,
-  ) {
+  factory PageCounterLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer, ImageController controller) {
     return PageCounterLayer(controller: controller, nextLayer: nextLayer!);
   }
 
@@ -88,12 +72,7 @@ class PageCounterLayer extends UtilsLayer {
                   style: TextStyle(
                     fontSize: 17,
                     color: controller.textStyle.color,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black.withValues(alpha: .5),
-                        blurRadius: 4,
-                      ),
-                    ],
+                    shadows: [Shadow(color: Colors.black.withValues(alpha: .5), blurRadius: 4)],
                   ),
                 );
               },

@@ -5,25 +5,15 @@ sealed class BackgroundLayer extends ImageLayer {
 }
 
 class SolidBackgroundLayer extends BackgroundLayer {
-  SolidBackgroundLayer({
-    super.key,
-    required super.nextLayer,
-    Color? initialColor,
-  }) {
+  SolidBackgroundLayer({super.key, required super.nextLayer, Color? initialColor}) {
     if (initialColor != null) {
       color.value = initialColor;
     }
   }
 
-  factory SolidBackgroundLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory SolidBackgroundLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     final colorVal = json['color'] as int?;
-    return SolidBackgroundLayer(
-      nextLayer: nextLayer!,
-      initialColor: colorVal != null ? Color(colorVal) : null,
-    );
+    return SolidBackgroundLayer(nextLayer: nextLayer!, initialColor: colorVal != null ? Color(colorVal) : null);
   }
 
   @override
@@ -33,11 +23,7 @@ class SolidBackgroundLayer extends BackgroundLayer {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'type': type.value,
-      'color': color.value?.toARGB32(),
-      'next': super.toJson(),
-    };
+    return {'type': type.value, 'color': color.value?.toARGB32(), 'next': super.toJson()};
   }
 
   @override
@@ -94,20 +80,13 @@ class SolidBackgroundLayer extends BackgroundLayer {
 }
 
 class GradientBackgroundLayer extends BackgroundLayer {
-  GradientBackgroundLayer({
-    super.key,
-    super.nextLayer,
-    List<Color>? initialGradient,
-  }) {
+  GradientBackgroundLayer({super.key, super.nextLayer, List<Color>? initialGradient}) {
     if (initialGradient != null) {
       gradient.value = initialGradient;
     }
   }
 
-  factory GradientBackgroundLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory GradientBackgroundLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     final gradientList = json['gradient'] as List<dynamic>?;
     return GradientBackgroundLayer(
       nextLayer: nextLayer!,
@@ -122,11 +101,7 @@ class GradientBackgroundLayer extends BackgroundLayer {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'type': type.value,
-      'gradient': gradient.value?.map((c) => c.toARGB32()).toList(),
-      'next': super.toJson(),
-    };
+    return {'type': type.value, 'gradient': gradient.value?.map((c) => c.toARGB32()).toList(), 'next': super.toJson()};
   }
 
   @override
@@ -143,11 +118,7 @@ class GradientBackgroundLayer extends BackgroundLayer {
 
         return DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: gradientValue,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: LinearGradient(colors: gradientValue, begin: Alignment.topLeft, end: Alignment.bottomRight),
           ),
           child: nextLayer?.build(context),
         );
@@ -194,25 +165,15 @@ class GradientBackgroundLayer extends BackgroundLayer {
 }
 
 class ImageBackgroundLayer extends BackgroundLayer {
-  ImageBackgroundLayer({
-    super.key,
-    super.nextLayer,
-    String? initialImageBase64,
-  }) {
+  ImageBackgroundLayer({super.key, super.nextLayer, String? initialImageBase64}) {
     if (initialImageBase64 != null) {
       imageBase64.value = initialImageBase64;
     }
   }
 
-  factory ImageBackgroundLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageLayer? nextLayer,
-  ) {
+  factory ImageBackgroundLayer.fromJson(Map<String, dynamic> json, ImageLayer? nextLayer) {
     final imageBase64 = json['image_base64'] as String?;
-    return ImageBackgroundLayer(
-      nextLayer: nextLayer!,
-      initialImageBase64: imageBase64,
-    );
+    return ImageBackgroundLayer(nextLayer: nextLayer!, initialImageBase64: imageBase64);
   }
 
   @override
@@ -222,11 +183,7 @@ class ImageBackgroundLayer extends BackgroundLayer {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'type': type.value,
-      'image_base64': imageBase64.value,
-      'next': super.toJson(),
-    };
+    return {'type': type.value, 'image_base64': imageBase64.value, 'next': super.toJson()};
   }
 
   @override
@@ -237,18 +194,12 @@ class ImageBackgroundLayer extends BackgroundLayer {
         if (value == null) {
           _pickImage();
 
-          return ColoredBox(
-            color: Colors.white,
-            child: nextLayer!.build(context),
-          );
+          return ColoredBox(color: Colors.white, child: nextLayer!.build(context));
         }
 
         return Container(
           decoration: BoxDecoration(
-            image: DecorationImage(
-              image: MemoryImage(base64Decode(value)),
-              fit: BoxFit.cover,
-            ),
+            image: DecorationImage(image: MemoryImage(base64Decode(value)), fit: BoxFit.cover),
           ),
           child: nextLayer!.build(context),
         );
@@ -271,12 +222,7 @@ class ImageBackgroundLayer extends BackgroundLayer {
 
   void _pickImage() async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 50,
-      maxWidth: 800,
-      maxHeight: 800,
-    );
+    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 50, maxWidth: 800, maxHeight: 800);
 
     if (picked != null) {
       final bytes = await picked.readAsBytes();

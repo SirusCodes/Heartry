@@ -11,12 +11,20 @@ import 'package:drift/native.dart';
 import 'package:heartry/screens/reader_screen/reader_screen.dart';
 import 'package:flutter_quill/quill_delta.dart';
 
-Future<void> setupTestDatabase() async {
+Future<Database> setupTestDatabase() async {
   if (locator.isRegistered<Database>()) {
     await locator<Database>().close();
   }
   await locator.reset();
-  locator.registerSingleton<Database>(Database(NativeDatabase.memory()));
+  final db = Database(NativeDatabase.memory());
+  locator.registerSingleton<Database>(db);
+  addTearDown(() async {
+    if (locator.isRegistered<Database>()) {
+      await locator<Database>().close();
+    }
+    await locator.reset();
+  });
+  return db;
 }
 
 void main() {
@@ -41,18 +49,13 @@ Verify custom template flow: configure, save, load, and delete''',
               poem: Delta()..insert("Line 1 of poem\nLine 2 of poem"),
             ),
           ),
-          GoRoute(
-            path: '/create-template',
-            builder: (_, _) => const CustomTemplateCreator(),
-          ),
+          GoRoute(path: '/create-template', builder: (_, _) => const CustomTemplateCreator()),
         ],
       );
 
       // Pump ImageScreen wrapped in ProviderScope and
       // MaterialApp.router for go_router support
-      await tester.pumpWidget(
-        ProviderScope(child: MaterialApp.router(routerConfig: router)),
-      );
+      await tester.pumpWidget(ProviderScope(child: MaterialApp.router(routerConfig: router)));
 
       await tester.pumpAndSettle();
 
@@ -89,18 +92,9 @@ Verify custom template flow: configure, save, load, and delete''',
       await tester.tap(find.text("Templates"));
       await tester.pumpAndSettle();
 
-      final temps1 = await locator<Database>().getTemplates();
-      debugPrint(
-        "DEBUG TEST 1: DB templates: ${temps1.map((t) => t.name).toList()}",
-      );
-
       // Scroll until our custom template "Custom Aesthetic Style" is visible
       final listFinder1 = find.byType(Scrollable).last;
-      await tester.scrollUntilVisible(
-        find.text("Custom Aesthetic Style"),
-        50.0,
-        scrollable: listFinder1,
-      );
+      await tester.scrollUntilVisible(find.text("Custom Aesthetic Style"), 50.0, scrollable: listFinder1);
       await tester.pumpAndSettle();
 
       // Verify our custom template
@@ -117,11 +111,7 @@ Verify custom template flow: configure, save, load, and delete''',
 
       // Scroll until our custom template "Custom Aesthetic Style" is visible
       final listFinder3 = find.byType(Scrollable).last;
-      await tester.scrollUntilVisible(
-        find.text("Custom Aesthetic Style"),
-        50.0,
-        scrollable: listFinder3,
-      );
+      await tester.scrollUntilVisible(find.text("Custom Aesthetic Style"), 50.0, scrollable: listFinder3);
       await tester.pumpAndSettle();
 
       // Verify trash can icon (delete button) exists for our custom template
@@ -137,158 +127,139 @@ Verify custom template flow: configure, save, load, and delete''',
     },
   );
 
-  testWidgets(
-    'Verify truly custom template flow: configure, save, load, and delete',
-    (WidgetTester tester) async {
-      // Initialize in-memory database
-      // and GetIt locator to isolate tests cleanly
-      await setupTestDatabase();
+  testWidgets('Verify truly custom template flow: configure, save, load, and delete', (WidgetTester tester) async {
+    // Initialize in-memory database
+    // and GetIt locator to isolate tests cleanly
+    await setupTestDatabase();
 
-      final router = GoRouter(
-        initialLocation: '/',
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, _) => ImageScreen(
-              title: "Test Poem",
-              poet: "Test Author",
-              poem: Delta()..insert("Line 1 of poem\nLine 2 of poem"),
-            ),
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => ImageScreen(
+            title: "Test Poem",
+            poet: "Test Author",
+            poem: Delta()..insert("Line 1 of poem\nLine 2 of poem"),
           ),
-          GoRoute(
-            path: '/create-template',
-            builder: (_, _) => const CustomTemplateCreator(),
-          ),
-        ],
-      );
+        ),
+        GoRoute(path: '/create-template', builder: (_, _) => const CustomTemplateCreator()),
+      ],
+    );
 
-      // Pump ImageScreen wrapped in ProviderScope and
-      // MaterialApp.router for go_router support
-      await tester.pumpWidget(
-        ProviderScope(child: MaterialApp.router(routerConfig: router)),
-      );
+    // Pump ImageScreen wrapped in ProviderScope and
+    // MaterialApp.router for go_router support
+    await tester.pumpWidget(ProviderScope(child: MaterialApp.router(routerConfig: router)));
 
-      await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
 
-      // Verify default template screen is loaded
-      expect(find.byType(ImageScreen), findsOneWidget);
+    // Verify default template screen is loaded
+    expect(find.byType(ImageScreen), findsOneWidget);
 
-      // Tap "Templates" to check selector list
-      await tester.tap(find.text("Templates"));
-      await tester.pumpAndSettle();
+    // Tap "Templates" to check selector list
+    await tester.tap(find.text("Templates"));
+    await tester.pumpAndSettle();
 
-      // Verify "Create Custom" option is present on top of bottom sheet
-      expect(find.text("Create Custom"), findsOneWidget);
+    // Verify "Create Custom" option is present on top of bottom sheet
+    expect(find.text("Create Custom"), findsOneWidget);
 
-      // Tap "Create Custom" button to open creator screen
-      await tester.tap(find.text("Create Custom"));
-      await tester.pumpAndSettle();
+    // Tap "Create Custom" button to open creator screen
+    await tester.tap(find.text("Create Custom"));
+    await tester.pumpAndSettle();
 
-      // Verify CustomTemplateCreator is open
-      expect(find.text("Create Template"), findsOneWidget);
+    // Verify CustomTemplateCreator is open
+    expect(find.text("Create Template"), findsOneWidget);
 
-      // Change template name
-      final nameField = find.byKey(const Key('template_name_field'));
-      expect(nameField, findsOneWidget);
-      await tester.enterText(nameField, "My Super Custom Style");
-      await tester.pump();
+    // Change template name
+    final nameField = find.byKey(const Key('template_name_field'));
+    expect(nameField, findsOneWidget);
+    await tester.enterText(nameField, "My Super Custom Style");
+    await tester.pump();
 
-      // Select Gradient background
-      await tester.tap(find.text("Gradient"));
-      await tester.pumpAndSettle();
+    // Select Gradient background
+    await tester.tap(find.text("Gradient"));
+    await tester.pumpAndSettle();
 
-      // Select Bubble overlay
-      await tester.tap(find.text("Bubble"));
-      await tester.pumpAndSettle();
+    // Select Bubble overlay
+    await tester.tap(find.text("Bubble"));
+    await tester.pumpAndSettle();
 
-      // Select Frosted Glass frame
-      await tester.tap(find.text("Frosted Glass"));
-      await tester.pumpAndSettle();
+    // Select Frosted Glass frame
+    await tester.tap(find.text("Frosted Glass"));
+    await tester.pumpAndSettle();
 
-      // Tap save icon button
-      await tester.tap(find.byIcon(Icons.save_rounded));
-      await tester.pumpAndSettle();
+    // Tap save icon button
+    await tester.tap(find.byIcon(Icons.save_rounded));
+    await tester.pumpAndSettle();
 
-      // Verify creator screen closed and we are back on ImageScreen
-      expect(find.text("Create Template"), findsNothing);
+    // Verify creator screen closed and we are back on ImageScreen
+    expect(find.text("Create Template"), findsNothing);
 
-      // Open Templates list to verify it's loaded and selected
-      await tester.tap(find.text("Templates"));
-      await tester.pumpAndSettle();
+    // Open Templates list to verify it's loaded and selected
+    await tester.tap(find.text("Templates"));
+    await tester.pumpAndSettle();
 
-      final temps2 = await locator<Database>().getTemplates();
-      debugPrint(
-        "DEBUG TEST 2: DB templates: ${temps2.map((t) => t.name).toList()}",
-      );
+    // Scroll until our custom template "My Super Custom Style" is visible
+    final listFinder2 = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.text("My Super Custom Style"), 50.0, scrollable: listFinder2);
+    await tester.pumpAndSettle();
 
-      // Scroll until our custom template "My Super Custom Style" is visible
-      final listFinder2 = find.byType(Scrollable).last;
-      await tester.scrollUntilVisible(
-        find.text("My Super Custom Style"),
-        50.0,
-        scrollable: listFinder2,
-      );
-      await tester.pumpAndSettle();
+    // Verify "My Super Custom Style" custom template
+    // is in the selector list and selected
+    expect(find.text("My Super Custom Style"), findsOneWidget);
 
-      // Verify "My Super Custom Style" custom template
-      // is in the selector list and selected
-      expect(find.text("My Super Custom Style"), findsOneWidget);
+    // Delete custom template
+    expect(find.byIcon(Icons.delete_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.delete_rounded));
+    await tester.pumpAndSettle();
 
-      // Delete custom template
-      expect(find.byIcon(Icons.delete_rounded), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.delete_rounded));
-      await tester.pumpAndSettle();
+    // Verify custom template is deleted
+    // and no longer visible in selector list
+    expect(find.text("My Super Custom Style"), findsNothing);
+  });
 
-      // Verify custom template is deleted
-      // and no longer visible in selector list
-      expect(find.text("My Super Custom Style"), findsNothing);
-    },
-  );
+  testWidgets('Verify share as text flow: open reader screen, tap share, check options', (WidgetTester tester) async {
+    await setupTestDatabase();
 
-  testWidgets(
-    'Verify share as text flow: open reader screen, tap share, check options',
-    (WidgetTester tester) async {
-      await setupTestDatabase();
+    final poem = PoemModel(
+      id: 1,
+      title: "Test Share Title",
+      poem: "Hello World",
+      poemRich: Delta()..insert("Hello World\n"),
+      lastEdit: DateTime.now(),
+      serverVersion: 0,
+      isDirty: true,
+      isHardDeleted: false,
+    );
 
-      final poem = PoemModel(
-        id: 1,
-        title: "Test Share Title",
-        poem: "Hello World",
-        poemRich: Delta()..insert("Hello World\n"),
-        lastEdit: DateTime.now(),
-      );
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => ReaderScreen(model: poem),
+        ),
+      ],
+    );
 
-      final router = GoRouter(
-        initialLocation: '/',
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, _) => ReaderScreen(model: poem),
-          ),
-        ],
-      );
+    await tester.pumpWidget(ProviderScope(child: MaterialApp.router(routerConfig: router)));
 
-      await tester.pumpWidget(
-        ProviderScope(child: MaterialApp.router(routerConfig: router)),
-      );
+    await tester.pumpAndSettle();
 
-      await tester.pumpAndSettle();
+    // Find share button
+    final shareButton = find.byIcon(Icons.share);
+    expect(shareButton, findsOneWidget);
 
-      // Find share button
-      final shareButton = find.byIcon(Icons.share);
-      expect(shareButton, findsOneWidget);
+    // Tap share button
+    await tester.tap(shareButton);
+    await tester.pumpAndSettle();
 
-      // Tap share button
-      await tester.tap(shareButton);
-      await tester.pumpAndSettle();
+    // Verify bottom sheet shows share options
+    expect(find.text("Share as Text"), findsOneWidget);
+    expect(find.text("Share as Image"), findsOneWidget);
 
-      // Verify bottom sheet shows share options
-      expect(find.text("Share as Text"), findsOneWidget);
-      expect(find.text("Share as Image"), findsOneWidget);
-
-      // Tap "Share as Text"
-      await tester.tap(find.text("Share as Text"));
-      await tester.pumpAndSettle();
-    },
-  );
+    // Tap "Share as Text"
+    await tester.tap(find.text("Share as Text"));
+    await tester.pumpAndSettle();
+  });
 }

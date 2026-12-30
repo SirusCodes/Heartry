@@ -32,10 +32,7 @@ class _ContributorsState extends State<Contributors> {
               mode: LaunchMode.externalApplication,
             );
           },
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: darshanInfo(context),
-          ),
+          child: Padding(padding: const EdgeInsets.all(10), child: darshanInfo(context)),
         ),
       ],
     );
@@ -56,22 +53,12 @@ class _ContributorsState extends State<Contributors> {
             }
             throw Exception(stackTrace);
           },
-          backgroundImage: !_profileError
-              ? const NetworkImage(_profileURL)
-              : null,
+          backgroundImage: !_profileError ? const NetworkImage(_profileURL) : null,
           child: _profileError ? const Icon(Icons.person, size: 80) : null,
         ),
         const SizedBox(height: 10),
-        Text(
-          "Darshan Rander",
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        Text(
-          "Lead Developer",
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+        Text("Darshan Rander", textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+        Text("Lead Developer", textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
       ],
     );
   }

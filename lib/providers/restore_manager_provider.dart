@@ -7,20 +7,16 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import '../models/backup_model/backup_model.dart';
 import 'backup_restore_manager_provider.dart';
 
-final restoreManagerProvider =
-    NotifierProvider<RestoreManagerProvider, RestoreState>(
-      RestoreManagerProvider.new,
-    );
+final restoreManagerProvider = NotifierProvider<RestoreManagerProvider, RestoreState>(RestoreManagerProvider.new);
 
 class RestoreManagerProvider extends Notifier<RestoreState> {
   List<(String id, DateTime dateTime)> _cachedBackups = [];
+  int _previewRequestId = 0;
 
   Future<void> checkBackup() async {
     state = const SearchingBackupRestoreState();
     try {
-      final backups = await ref
-          .read(backupRestoreManagerProvider)
-          .getAllBackups();
+      final backups = await ref.read(backupRestoreManagerProvider).getAllBackups();
 
       if (backups == null || backups.isEmpty) {
         state = const NotFoundBackupRestoreState();
@@ -28,10 +24,7 @@ class RestoreManagerProvider extends Notifier<RestoreState> {
       }
 
       _cachedBackups = backups;
-      state = FoundBackupsRestoreState(
-        backups: backups,
-        selectedBackupId: backups.first.$1,
-      );
+      state = FoundBackupsRestoreState(backups: backups, selectedBackupId: backups.first.$1);
     } catch (e, st) {
       unawaited(Sentry.captureException(e, stackTrace: st));
       state = ErrorRestoreState(e);
@@ -40,29 +33,19 @@ class RestoreManagerProvider extends Notifier<RestoreState> {
 
   void selectBackup(String backupId) {
     if (state is FoundBackupsRestoreState) {
-      state = FoundBackupsRestoreState(
-        backups: _cachedBackups,
-        selectedBackupId: backupId,
-      );
+      state = FoundBackupsRestoreState(backups: _cachedBackups, selectedBackupId: backupId);
     }
   }
 
   Future<void> selectBackupForPreview(String backupId) async {
-    final backupTuple = _cachedBackups.firstWhere(
-      (b) => b.$1 == backupId,
-      orElse: () => (backupId, DateTime.now()),
-    );
+    final requestId = ++_previewRequestId;
+    final backupTuple = _cachedBackups.firstWhere((b) => b.$1 == backupId, orElse: () => (backupId, DateTime.now()));
 
-    state = PreviewBackupRestoreState(
-      backupId: backupId,
-      dateTime: backupTuple.$2,
-      isLoading: true,
-    );
+    state = PreviewBackupRestoreState(backupId: backupId, dateTime: backupTuple.$2, isLoading: true);
 
     try {
-      final backupModel = await ref
-          .read(backupRestoreManagerProvider)
-          .getBackupModel(backupId);
+      final backupModel = await ref.read(backupRestoreManagerProvider).getBackupModel(backupId);
+      if (requestId != _previewRequestId) return;
 
       state = PreviewBackupRestoreState(
         backupId: backupId,
@@ -72,16 +55,13 @@ class RestoreManagerProvider extends Notifier<RestoreState> {
       );
     } catch (e, st) {
       unawaited(Sentry.captureException(e, stackTrace: st));
-      state = PreviewBackupRestoreState(
-        backupId: backupId,
-        dateTime: backupTuple.$2,
-        isLoading: false,
-        error: e,
-      );
+      if (requestId != _previewRequestId) return;
+      state = PreviewBackupRestoreState(backupId: backupId, dateTime: backupTuple.$2, isLoading: false, error: e);
     }
   }
 
   void backToBackupList() {
+    _previewRequestId++;
     if (_cachedBackups.isNotEmpty) {
       String? selectedId;
       if (state is PreviewBackupRestoreState) {
@@ -134,10 +114,7 @@ class SearchingBackupRestoreState extends RestoreState {
 }
 
 class FoundBackupsRestoreState extends RestoreState {
-  const FoundBackupsRestoreState({
-    required this.backups,
-    this.selectedBackupId,
-  });
+  const FoundBackupsRestoreState({required this.backups, this.selectedBackupId});
 
   final List<(String id, DateTime dateTime)> backups;
   final String? selectedBackupId;
@@ -162,8 +139,7 @@ class PreviewBackupRestoreState extends RestoreState {
   final Object? error;
 
   @override
-  String get message =>
-      "Backup preview for ${DateFormat.yMMMEd().format(dateTime)}";
+  String get message => "Backup preview for ${DateFormat.yMMMEd().format(dateTime)}";
 }
 
 class NotFoundBackupRestoreState extends RestoreState {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' show Value;
@@ -28,8 +29,7 @@ class WritingScreen extends StatefulWidget {
   State<WritingScreen> createState() => _WritingScreenState();
 }
 
-class _WritingScreenState extends State<WritingScreen>
-    with WidgetsBindingObserver {
+class _WritingScreenState extends State<WritingScreen> with WidgetsBindingObserver {
   late FocusNode titleNode, poemNode;
 
   final Database poemDB = locator<Database>();
@@ -140,15 +140,12 @@ class _WritingScreenState extends State<WritingScreen>
     }
     return Scaffold(
       appBar: AppBar(
-        actions: [
-          IconButton(onPressed: _showSharePanel, icon: const Icon(Icons.share)),
-        ],
+        actions: [IconButton(onPressed: _showSharePanel, icon: const Icon(Icons.share))],
       ),
 
       body: PopScope(
         onPopInvokedWithResult: (_, _) {
-          if (_isEmpty && widget.model != null)
-            poemDB.softDeletePoem(widget.model!);
+          if (_isEmpty && widget.model != null) poemDB.softDeletePoem(widget.model!);
         },
         child: SafeArea(
           child: ConstrainedWidthContainer(
@@ -159,9 +156,7 @@ class _WritingScreenState extends State<WritingScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_poemModel != null &&
-                          (_poemModel!.createdAt != null ||
-                              _poemModel!.lastEdit != null)) ...[
+                      if (_poemModel != null && (_poemModel!.createdAt != null || _poemModel!.lastEdit != null)) ...[
                         PoemDateText(model: _poemModel!, includeTime: true),
                         const SizedBox(height: 6),
                       ],
@@ -173,9 +168,7 @@ class _WritingScreenState extends State<WritingScreen>
                         decoration: InputDecoration(
                           hintText: "Title",
                           enabledBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
+                            borderSide: BorderSide(color: Theme.of(context).colorScheme.secondary),
                           ),
                         ),
                         onFieldSubmitted: (value) {
@@ -236,8 +229,7 @@ class _WritingScreenState extends State<WritingScreen>
   }
 
   bool get _isNotEmpty =>
-      _titleTextController.text.isNotEmpty ||
-      _quillController.document.toPlainText().trim().isNotEmpty;
+      _titleTextController.text.isNotEmpty || _quillController.document.toPlainText().trim().isNotEmpty;
 
   bool get _isEmpty => !_isNotEmpty;
 
@@ -257,6 +249,9 @@ class _WritingScreenState extends State<WritingScreen>
       title: _titleTextController.text.trim(),
       poem: plainText.trim(),
       poemRich: _quillController.document.toDelta(),
+      serverVersion: 0,
+      isDirty: true,
+      isHardDeleted: false,
     );
     final id = await poemDB.insertPoem(_poemModel!);
     _poemModel = _poemModel!.copyWith(id: Value(id));
@@ -282,9 +277,7 @@ class _WritingScreenState extends State<WritingScreen>
             return SafeArea(
               child: ShareOptionList(
                 onShareAsText: () async {
-                  final poet = await ref.read(
-                    configProvider.selectAsync((model) => model.name),
-                  );
+                  final poet = await ref.read(configProvider.selectAsync((model) => model.name));
                   ShareHelper.shareAsText(
                     title: _titleTextController.text,
                     poem: _quillController.document.toDelta().toMarkdown(),
@@ -293,9 +286,7 @@ class _WritingScreenState extends State<WritingScreen>
                   _handleDBChanges();
                 },
                 onShareAsImage: () async {
-                  final poet = await ref.read(
-                    configProvider.selectAsync((model) => model.name),
-                  );
+                  final poet = await ref.read(configProvider.selectAsync((model) => model.name));
 
                   if (!context.mounted) return;
                   ShareHelper.shareAsImage(

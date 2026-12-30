@@ -1,14 +1,15 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../init_get_it.dart';
 import '../models/config_model/config_model.dart';
 import '../utils/workmanager_helper.dart';
+import 'database.dart';
 
-final configProvider = AsyncNotifierProvider<Config, ConfigModel>(
-  () => Config(),
-);
+final configProvider = AsyncNotifierProvider<Config, ConfigModel>(() => Config());
 
 class Config extends AsyncNotifier<ConfigModel> {
   static late SharedPreferences _sharedPrefs;
@@ -19,16 +20,28 @@ class Config extends AsyncNotifier<ConfigModel> {
   static const String _backupEmailKey = "backupEmail";
   static const String _isAutoBackupEnabledKey = "isAutoBackupEnabled";
   static const String _hasCompletedOnboardingKey = "hasCompletedOnboarding";
+  static const String _hasSeenSyncSetupPromptKey = "hasSeenSyncSetupPrompt";
 
   set lastBackup(DateTime dateTime) {
     _sharedPrefs.setString(_lastBackupKey, dateTime.toIso8601String());
     state = state.whenData((value) => value.copyWith(lastBackup: dateTime));
   }
 
+  void _markPrefsDirty() {
+    if (locator.isRegistered<Database>()) {
+      unawaited(
+        locator<Database>().markPrefsDirty().catchError((Object error, StackTrace st) {
+          log('Failed to mark prefs dirty', name: 'Config', error: error, stackTrace: st);
+        }),
+      );
+    }
+  }
+
   set name(String? value) {
     if (value == null) return;
 
     _sharedPrefs.setString(_nameKey, value);
+    _markPrefsDirty();
     state = state.whenData((data) => data.copyWith(name: value));
   }
 
@@ -57,19 +70,24 @@ class Config extends AsyncNotifier<ConfigModel> {
 
   set hasCompletedOnboarding(bool value) {
     _sharedPrefs.setBool(_hasCompletedOnboardingKey, value);
-    state = state.whenData(
-      (data) => data.copyWith(hasCompletedOnboarding: value),
-    );
+    state = state.whenData((data) => data.copyWith(hasCompletedOnboarding: value));
+  }
+
+  set hasSeenSyncSetupPrompt(bool value) {
+    _sharedPrefs.setBool(_hasSeenSyncSetupPromptKey, value);
+    state = state.whenData((data) => data.copyWith(hasSeenSyncSetupPrompt: value));
   }
 
   set profile(String? value) {
     if (value == null) {
       _sharedPrefs.remove(_profileKey);
+      _markPrefsDirty();
       state = state.whenData((data) => data.removeProfile());
 
       return;
     }
     _sharedPrefs.setString(_profileKey, value);
+    _markPrefsDirty();
     state = state.whenData((data) => data.copyWith(profile: value));
   }
 
@@ -81,10 +99,9 @@ class Config extends AsyncNotifier<ConfigModel> {
       name: _sharedPrefs.getString(_nameKey),
       profile: _sharedPrefs.getString(_profileKey),
       backupEmail: _sharedPrefs.getString(_backupEmailKey),
-      isAutoBackupEnabled:
-          _sharedPrefs.getBool(_isAutoBackupEnabledKey) ?? true,
-      hasCompletedOnboarding:
-          _sharedPrefs.getBool(_hasCompletedOnboardingKey) ?? false,
+      isAutoBackupEnabled: _sharedPrefs.getBool(_isAutoBackupEnabledKey) ?? false,
+      hasCompletedOnboarding: _sharedPrefs.getBool(_hasCompletedOnboardingKey) ?? false,
+      hasSeenSyncSetupPrompt: _sharedPrefs.getBool(_hasSeenSyncSetupPromptKey) ?? false,
       lastBackup: _sharedPrefs.getString(_lastBackupKey) != null
           ? DateTime.parse(_sharedPrefs.getString(_lastBackupKey)!)
           : null,

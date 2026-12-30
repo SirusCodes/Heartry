@@ -25,12 +25,7 @@ class CustomTemplateLayerConfig {
   final double innerPaddingV;
 }
 
-ImageLayer _adaptFrame(
-  LayerType? frameType,
-  ImageLayer next,
-  double innerPaddingH,
-  double innerPaddingV,
-) {
+ImageLayer _adaptFrame(LayerType? frameType, ImageLayer next, double innerPaddingH, double innerPaddingV) {
   if (frameType == null) {
     return next;
   }
@@ -38,10 +33,7 @@ ImageLayer _adaptFrame(
   switch (frameType) {
     case LayerType.frostedGlass:
       final padded = PaddingLayer(
-        padding: EdgeInsets.symmetric(
-          horizontal: innerPaddingH,
-          vertical: innerPaddingV,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: innerPaddingH, vertical: innerPaddingV),
         nextLayer: next,
       );
       return FrostedGlassLayer(nextLayer: padded);
@@ -67,11 +59,7 @@ ImageLayer _adaptOverlays(List<LayerType> overlayTypes, ImageLayer next) {
       case LayerType.blurOverlay:
         current = BlurOverlayLayer(nextLayer: current, initialBlur: 5.0);
       case LayerType.translucentOverlay:
-        current = TranlucentOverlayLayer(
-          nextLayer: current,
-          initialColor: Colors.white,
-          initialOpacity: 0.2,
-        );
+        current = TranlucentOverlayLayer(nextLayer: current, initialColor: Colors.white, initialOpacity: 0.2);
       case LayerType.solidBackground:
       case LayerType.gradientBackground:
       case LayerType.imageBackground:
@@ -85,21 +73,14 @@ ImageLayer _adaptOverlays(List<LayerType> overlayTypes, ImageLayer next) {
   return current;
 }
 
-ImageLayer _adaptBackground(
-  LayerType backgroundType,
-  ImageLayer next,
-  String? imageBase64,
-) {
+ImageLayer _adaptBackground(LayerType backgroundType, ImageLayer next, String? imageBase64) {
   switch (backgroundType) {
     case LayerType.solidBackground:
       return SolidBackgroundLayer(nextLayer: next);
     case LayerType.gradientBackground:
       return GradientBackgroundLayer(nextLayer: next);
     case LayerType.imageBackground:
-      return ImageBackgroundLayer(
-        nextLayer: next,
-        initialImageBase64: imageBase64,
-      );
+      return ImageBackgroundLayer(nextLayer: next, initialImageBase64: imageBase64);
     case LayerType.blurOverlay:
     case LayerType.translucentOverlay:
     case LayerType.bubbleOverlay:
@@ -111,26 +92,15 @@ ImageLayer _adaptBackground(
   }
 }
 
-ImageLayer buildCustomTemplateLayer(
-  CustomTemplateLayerConfig config,
-  ImageController controller,
-) {
+ImageLayer buildCustomTemplateLayer(CustomTemplateLayerConfig config, ImageController controller) {
   ImageLayer current = TextLayer(controller: controller);
 
   // Adapt Frame Layer
-  current = _adaptFrame(
-    config.frameType,
-    current,
-    config.innerPaddingH,
-    config.innerPaddingV,
-  );
+  current = _adaptFrame(config.frameType, current, config.innerPaddingH, config.innerPaddingV);
 
   // Apply Outer Padding Layer
   current = PaddingLayer(
-    padding: EdgeInsets.symmetric(
-      horizontal: config.outerPaddingH,
-      vertical: config.outerPaddingV,
-    ),
+    padding: EdgeInsets.symmetric(horizontal: config.outerPaddingH, vertical: config.outerPaddingV),
     nextLayer: current,
   );
 
@@ -144,10 +114,7 @@ ImageLayer buildCustomTemplateLayer(
   return _adaptBackground(config.backgroundType, current, config.imageBase64);
 }
 
-Map<String, dynamic> buildCustomTemplateJson(
-  CustomTemplateLayerConfig config,
-  ImageController controller,
-) {
+Map<String, dynamic> buildCustomTemplateJson(CustomTemplateLayerConfig config, ImageController controller) {
   final layer = buildCustomTemplateLayer(config, controller);
   return serializeCustomTemplateLayer(layer);
 }

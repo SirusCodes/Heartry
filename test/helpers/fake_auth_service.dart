@@ -1,0 +1,128 @@
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:heartry/models/sync_model/sync_models.dart';
+import 'package:heartry/services/auth_service.dart';
+
+import 'fake_sync_service.dart';
+
+class FakeAuthService extends AuthService {
+  FakeAuthService(this.fakeApi, {super.googleIdTokenProvider}) : super(deviceService: fakeApi.deviceService);
+
+  final FakeSyncService fakeApi;
+
+  String email = 'alice@example.com';
+  String displayName = 'Alice';
+  String linkedEmail = 'alice.alt@example.com';
+
+  SignInResult? Function()? onSignIn;
+  Object? signInError;
+  Object? getMeError;
+  Object? linkAccountError;
+  Object? unlinkAccountError;
+  Object? drivePermissionError;
+
+  int signInCalls = 0;
+  int signOutCalls = 0;
+  int getMeCalls = 0;
+  int linkCalls = 0;
+  int unlinkCalls = 0;
+  int drivePermissionCalls = 0;
+  final List<String> unlinkedAccountIds = [];
+
+  @override
+  Future<SignInResult?> signIn({String provider = 'google', DeviceInfoRecord? deviceInfo}) async {
+    signInCalls++;
+    if (signInError != null) throw signInError!;
+    if (onSignIn != null) {
+      final result = onSignIn!();
+      if (result != null) fakeApi.signedIn = true;
+      return result;
+    }
+    fakeApi.signedIn = true;
+    final now = DateTime.now().toUtc();
+    if (fakeApi.accounts.isEmpty) {
+      fakeApi.accounts.add(SyncAuthAccount(id: 'acc-1', provider: provider, email: email, createdAt: now));
+    }
+    final device = fakeApi.devices.isNotEmpty
+        ? fakeApi.devices.first
+        : SyncDevice(
+            id: fakeApi.deviceId,
+            name: deviceInfo?.name ?? 'Pixel 8',
+            platform: deviceInfo?.platform ?? 'android',
+            lastSyncedSeq: 0,
+            lastSeenAt: now,
+          );
+    return (
+      account: null,
+      syncResult: SyncLoginResult(
+        accessToken: 'acc',
+        refreshToken: 'ref',
+        expiresIn: 900,
+        user: SyncUser(id: 'u1', primaryEmail: email, displayName: displayName),
+        device: device,
+        backupSettings: fakeApi.backupSettings,
+      ),
+    );
+  }
+
+  @override
+  Future<bool> hasSession() async => fakeApi.signedIn;
+
+  @override
+  Future<void> clearTokens() async {
+    fakeApi.clearTokensCalls++;
+    fakeApi.signedIn = false;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+    await clearTokens();
+  }
+
+  @override
+  Future<SyncMeResult> getMe() async {
+    getMeCalls++;
+    if (getMeError != null) throw getMeError!;
+    final now = DateTime.now().toUtc();
+    final device = fakeApi.devices.isNotEmpty
+        ? fakeApi.devices.first
+        : SyncDevice(id: fakeApi.deviceId, name: 'Pixel 8', platform: 'android', lastSyncedSeq: 0, lastSeenAt: now);
+    return SyncMeResult(
+      user: SyncUser(id: 'u1', primaryEmail: email, displayName: displayName),
+      authAccounts: fakeApi.accounts.isNotEmpty
+          ? List.of(fakeApi.accounts)
+          : [SyncAuthAccount(id: 'acc-1', provider: 'google', email: email, createdAt: now)],
+      device: device,
+      backupSettings: fakeApi.backupSettings,
+    );
+  }
+
+  @override
+  Future<SyncAuthAccount?> linkSyncAccount({required String provider}) async {
+    linkCalls++;
+    if (linkAccountError != null) throw linkAccountError!;
+    final acc = SyncAuthAccount(
+      id: 'acc-${fakeApi.accounts.length + 1}',
+      provider: provider,
+      email: linkedEmail,
+      createdAt: DateTime.now().toUtc(),
+    );
+    fakeApi.accounts.add(acc);
+    return acc;
+  }
+
+  @override
+  Future<void> unlinkSyncAccount(String accountId) async {
+    unlinkCalls++;
+    if (unlinkAccountError != null) throw unlinkAccountError!;
+    unlinkedAccountIds.add(accountId);
+    fakeApi.accounts.removeWhere((a) => a.id == accountId);
+  }
+
+  @override
+  Future<GoogleSignInAccount?> requestDriveBackupPermission() async {
+    drivePermissionCalls++;
+    if (drivePermissionError != null) throw drivePermissionError!;
+    return null;
+  }
+}

@@ -19,9 +19,7 @@ class ShareImagesScreen extends StatelessWidget {
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            const SliverToBoxAdapter(
-              child: CScreenTitle(title: "Share Images"),
-            ),
+            const SliverToBoxAdapter(child: CScreenTitle(title: "Share Images")),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(15, 0, 15, 15),
               sliver: SliverGrid.count(
@@ -34,20 +32,11 @@ class ShareImagesScreen extends StatelessWidget {
                       (path) => InkWell(
                         onTap: () async {
                           try {
-                            await SharePlus.instance.share(
-                              ShareParams(
-                                files: [XFile(path, mimeType: "image/png")],
-                              ),
-                            );
+                            await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: "image/png")]));
                           } catch (e) {
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    "Sharing failed: ${e.toString()}",
-                                  ),
-                                ),
-                              );
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(SnackBar(content: Text("Sharing failed: ${e.toString()}")));
                             }
 
                             rethrow;
@@ -62,9 +51,7 @@ class ShareImagesScreen extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: Platform.isIOS
-          ? const OnlyBackButtonBottomAppBar()
-          : null,
+      bottomNavigationBar: Platform.isIOS ? const OnlyBackButtonBottomAppBar() : null,
     );
   }
 }

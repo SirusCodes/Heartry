@@ -23,18 +23,14 @@ class BinScreen extends StatelessWidget {
     return ProviderScope(
       overrides: [
         selectedPoemsProvider.overrideWith(() => SelectedPoems()),
-        multiSelectEnabledProvider.overrideWith(
-          (ref) => ref.watch(selectedPoemsProvider).isNotEmpty,
-        ),
+        multiSelectEnabledProvider.overrideWith((ref) => ref.watch(selectedPoemsProvider).isNotEmpty),
       ],
       child: Scaffold(
         body: SafeArea(
           child: ConstrainedWidthContainer(
             child: NestedScrollView(
               floatHeaderSlivers: true,
-              headerSliverBuilder: (_, _) => [
-                const SliverToBoxAdapter(child: _CAppBar()),
-              ],
+              headerSliverBuilder: (_, _) => [const SliverToBoxAdapter(child: _CAppBar())],
               body: const _CBody(),
             ),
           ),
@@ -54,9 +50,7 @@ class _CAppBar extends ConsumerWidget {
     return AnimatedCrossFade(
       firstChild: _DefaultAppBar(),
       secondChild: _Toolbar(),
-      crossFadeState: showMultiOption
-          ? CrossFadeState.showSecond
-          : CrossFadeState.showFirst,
+      crossFadeState: showMultiOption ? CrossFadeState.showSecond : CrossFadeState.showFirst,
       duration: const Duration(milliseconds: 100),
     );
   }
@@ -87,9 +81,7 @@ class _DefaultAppBar extends ConsumerWidget {
             onPressed: () {
               ref.read(listGridProvider.notifier).toggle();
             },
-            icon: isGrid
-                ? const Icon(Icons.list_alt_rounded)
-                : const Icon(Icons.grid_view),
+            icon: isGrid ? const Icon(Icons.list_alt_rounded) : const Icon(Icons.grid_view),
           ),
         ],
       ),
@@ -112,15 +104,9 @@ class _Toolbar extends ConsumerWidget {
             icon: const Icon(Icons.close_rounded),
             onPressed: () => ref.read(selectedPoemsProvider.notifier).clear(),
           ),
-          Text(
-            selectedPoems.length.toString(),
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
+          Text(selectedPoems.length.toString(), style: Theme.of(context).textTheme.bodyLarge),
           const Spacer(),
-          IconButton(
-            icon: const Icon(Symbols.restore_rounded),
-            onPressed: () => _restore(context, selectedPoems, ref),
-          ),
+          IconButton(icon: const Icon(Symbols.restore_rounded), onPressed: () => _restore(context, selectedPoems, ref)),
 
           IconButton(
             icon: const Icon(Symbols.delete_forever_rounded),
@@ -131,29 +117,16 @@ class _Toolbar extends ConsumerWidget {
     );
   }
 
-  Future<void> _restore(
-    BuildContext context,
-    List<PoemModel> poems,
-    WidgetRef ref,
-  ) async {
+  Future<void> _restore(BuildContext context, List<PoemModel> poems, WidgetRef ref) async {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     await locator<Database>().restorePoems(poems);
 
-    scaffoldMessenger.showSnackBar(
-      const SnackBar(
-        content: Text("Restored from bin"),
-        duration: Duration(seconds: 3),
-      ),
-    );
+    scaffoldMessenger.showSnackBar(const SnackBar(content: Text("Restored from bin"), duration: Duration(seconds: 3)));
     ref.read(selectedPoemsProvider.notifier).clear();
   }
 
-  void _showWarning(
-    BuildContext context,
-    List<PoemModel> selectedPoems,
-    WidgetRef ref,
-  ) {
+  void _showWarning(BuildContext context, List<PoemModel> selectedPoems, WidgetRef ref) {
     showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
@@ -163,21 +136,14 @@ class _Toolbar extends ConsumerWidget {
           " once deleted permanently. Are you really sure?",
         ),
         actions: [
-          TextButton(
-            onPressed: () => _delete(context, selectedPoems, ref),
-            child: const Text("Yes"),
-          ),
+          TextButton(onPressed: () => _delete(context, selectedPoems, ref), child: const Text("Yes")),
           FilledButton(onPressed: () => context.pop(), child: const Text("No")),
         ],
       ),
     );
   }
 
-  Future<void> _delete(
-    BuildContext context,
-    List<PoemModel> selectedPoems,
-    WidgetRef ref,
-  ) async {
+  Future<void> _delete(BuildContext context, List<PoemModel> selectedPoems, WidgetRef ref) async {
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
@@ -186,9 +152,7 @@ class _Toolbar extends ConsumerWidget {
     final String msg = result == 0 ? "Couldn't delete" : "Deleted";
 
     navigator.pop();
-    scaffoldMessenger.showSnackBar(
-      SnackBar(content: Text(msg), duration: Duration(seconds: 3)),
-    );
+    scaffoldMessenger.showSnackBar(SnackBar(content: Text(msg), duration: Duration(seconds: 3)));
     ref.read(selectedPoemsProvider.notifier).clear();
   }
 }
@@ -206,25 +170,17 @@ class _CBody extends ConsumerWidget {
     return poems.when(
       data: (poems) {
         if (poems.isEmpty) {
-          return Center(
-            child: Text(
-              "No poems in bin",
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          );
+          return Center(child: Text("No poems in bin", style: Theme.of(context).textTheme.bodyLarge));
         }
         return _PoemsLayout(
           isGrid: isGrid,
           itemCount: poems.length,
           itemBuilder: (context, index) {
             final poem = poems[index];
-            final isSelected =
-                selectedPoems.indexWhere((t) => t.id == poem.id) != -1;
+            final isSelected = selectedPoems.indexWhere((t) => t.id == poem.id) != -1;
 
             return Padding(
-              padding: !isGrid
-                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 5)
-                  : EdgeInsets.zero,
+              padding: !isGrid ? const EdgeInsets.symmetric(horizontal: 10, vertical: 5) : EdgeInsets.zero,
               child: PoemCard(
                 model: poem,
                 isSelected: isSelected,
@@ -234,10 +190,7 @@ class _CBody extends ConsumerWidget {
                     ref.read(selectedPoemsProvider.notifier).toggle(poem);
                     return;
                   }
-                  context.push(
-                    ReaderScreen.route(poem.id!, bin: true),
-                    extra: poem,
-                  );
+                  context.push(ReaderScreen.route(poem.id!, bin: true), extra: poem);
                 },
                 onLongPress: () {
                   ref.read(selectedPoemsProvider.notifier).toggle(poem);
@@ -254,11 +207,7 @@ class _CBody extends ConsumerWidget {
 }
 
 class _PoemsLayout extends StatelessWidget {
-  const _PoemsLayout({
-    required this.isGrid,
-    required this.itemBuilder,
-    required this.itemCount,
-  });
+  const _PoemsLayout({required this.isGrid, required this.itemBuilder, required this.itemCount});
   final bool isGrid;
   final IndexedWidgetBuilder itemBuilder;
   final int itemCount;
@@ -278,10 +227,7 @@ class _PoemsLayout extends StatelessWidget {
             itemCount: itemCount,
           );
         } else {
-          return ListView.builder(
-            itemCount: itemCount,
-            itemBuilder: itemBuilder,
-          );
+          return ListView.builder(itemCount: itemCount, itemBuilder: itemBuilder);
         }
       },
     );

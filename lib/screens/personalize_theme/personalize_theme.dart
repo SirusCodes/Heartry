@@ -51,17 +51,12 @@ class _Body extends ConsumerWidget {
             subtitle: Text(currentTheme.themeType.toString()),
             onTap: () async {
               final theme = ref.read(themeProvider.notifier);
-              final selectedTheme = await _showThemeDialog(
-                context,
-                currentTheme.themeType,
-              );
+              final selectedTheme = await _showThemeDialog(context, currentTheme.themeType);
               if (selectedTheme != null) theme.setTheme(selectedTheme);
             },
           ),
           ListTile(
-            leading: const CircleAvatar(
-              child: Icon(Icons.format_color_fill_rounded),
-            ),
+            leading: const CircleAvatar(child: Icon(Icons.format_color_fill_rounded)),
             title: const Text("Accent Color"),
             onTap: () => showColorPickerWithDynamic(
               context: context,
@@ -82,10 +77,7 @@ class _Body extends ConsumerWidget {
     );
   }
 
-  Future<ThemeType?> _showThemeDialog(
-    BuildContext context,
-    ThemeType selected,
-  ) {
+  Future<ThemeType?> _showThemeDialog(BuildContext context, ThemeType selected) {
     return showDialog<ThemeType>(
       context: context,
       builder: (context) => RadioGroup<ThemeType>(
@@ -94,22 +86,10 @@ class _Body extends ConsumerWidget {
         child: SimpleDialog(
           title: const Text("Select Theme"),
           children: [
-            RadioListTile<ThemeType>(
-              title: const Text("System Default"),
-              value: ThemeType.system,
-            ),
-            RadioListTile<ThemeType>(
-              title: const Text("Light"),
-              value: ThemeType.light,
-            ),
-            RadioListTile<ThemeType>(
-              title: const Text("Dark"),
-              value: ThemeType.dark,
-            ),
-            RadioListTile<ThemeType>(
-              title: const Text("Black"),
-              value: ThemeType.black,
-            ),
+            RadioListTile<ThemeType>(title: const Text("System Default"), value: ThemeType.system),
+            RadioListTile<ThemeType>(title: const Text("Light"), value: ThemeType.light),
+            RadioListTile<ThemeType>(title: const Text("Dark"), value: ThemeType.dark),
+            RadioListTile<ThemeType>(title: const Text("Black"), value: ThemeType.black),
           ],
         ),
       ),

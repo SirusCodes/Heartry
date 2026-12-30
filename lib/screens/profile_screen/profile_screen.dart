@@ -56,16 +56,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
           final name = _nameController.text;
           if (name.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(noNameError),
-                duration: Duration(seconds: 3),
-              ),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text(noNameError), duration: Duration(seconds: 3)));
             return;
           }
-          if (_name != _nameController.text)
-            ref.read(configProvider.notifier).name = _nameController.text;
+          if (_name != _nameController.text) ref.read(configProvider.notifier).name = _nameController.text;
 
           context.pop();
         },
@@ -86,32 +81,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             .profile;
 
                     return Badge(
-                      badgeStyle: BadgeStyle(
-                        badgeColor: theme.colorScheme.onPrimaryContainer,
-                      ),
+                      badgeStyle: BadgeStyle(badgeColor: theme.colorScheme.onPrimaryContainer),
                       badgeContent: IconButton(
-                        icon: Icon(
-                          Icons.camera_alt_rounded,
-                          color: theme.colorScheme.surface,
-                        ),
+                        icon: Icon(Icons.camera_alt_rounded, color: theme.colorScheme.surface),
                         onPressed: () => _showChangeProfileDialog(ref),
                       ),
                       position: BadgePosition.bottomEnd(bottom: 6, end: 6),
-                      badgeAnimation: const BadgeAnimation.scale(
-                        toAnimate: false,
-                      ),
+                      badgeAnimation: const BadgeAnimation.scale(toAnimate: false),
                       child: CircleAvatar(
                         maxRadius: 100,
                         minRadius: 80,
-                        backgroundImage: imagePath != null
-                            ? FileImage(File(imagePath))
-                            : null,
+                        backgroundImage: imagePath != null ? FileImage(File(imagePath)) : null,
                         child: isAndroid
                             ? FutureBuilder(
                                 future: _retriveImage(ref),
                                 builder: (context, snapshot) {
-                                  if (snapshot.connectionState ==
-                                      ConnectionState.done) {
+                                  if (snapshot.connectionState == ConnectionState.done) {
                                     return imagePath == null
                                         ? const Icon(Icons.person, size: 100)
                                         : const SizedBox.shrink();
@@ -137,10 +122,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     },
                     controller: _nameController,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: "Name",
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: "Name", border: OutlineInputBorder()),
                   ),
                 ),
               ],
@@ -166,10 +148,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> _showChangeProfileDialog(WidgetRef ref) async {
     final config = ref.read(configProvider.notifier);
-    final file = await showDialog<XFile>(
-      context: context,
-      builder: (context) => const _ProfileUpdateDialog(),
-    );
+    final file = await showDialog<XFile>(context: context, builder: (context) => const _ProfileUpdateDialog());
 
     if (file == null) return;
 
@@ -183,9 +162,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final file = p.basename(pickedImage.path);
 
     final imageSaved = p.join(directory.path, file);
-    final image = await File(
-      imageSaved,
-    ).writeAsBytes(await pickedImage.readAsBytes());
+    final image = await File(imageSaved).writeAsBytes(await pickedImage.readAsBytes());
 
     return image.path;
   }
@@ -197,10 +174,7 @@ class _ProfileUpdateDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SimpleDialog(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 24.0,
-        vertical: 10,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
       children: [
         _buildDialogButton(
           context,
@@ -249,9 +223,7 @@ class _ProfileUpdateDialog extends StatelessWidget {
   }) {
     return ElevatedButton(
       onPressed: onPressed,
-      child: Row(
-        children: <Widget>[icon, const Spacer(), Text(text), const Spacer()],
-      ),
+      child: Row(children: <Widget>[icon, const Spacer(), Text(text), const Spacer()]),
     );
   }
 
@@ -260,19 +232,12 @@ class _ProfileUpdateDialog extends StatelessWidget {
     final picker = ImagePicker();
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     try {
-      final pickedImage = await picker.pickImage(
-        source: source,
-        requestFullMetadata: false,
-        imageQuality: 20,
-      );
+      final pickedImage = await picker.pickImage(source: source, requestFullMetadata: false, imageQuality: 20);
 
       navigator.pop(pickedImage);
     } on PlatformException {
       scaffoldMessenger.showSnackBar(
-        const SnackBar(
-          content: Text("Permission denied"),
-          duration: Duration(seconds: 3),
-        ),
+        const SnackBar(content: Text("Permission denied"), duration: Duration(seconds: 3)),
       );
     }
   }

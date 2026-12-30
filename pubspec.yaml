@@ -61,6 +61,11 @@ dependencies:
   markdown_quill: ^4.3.0
   material_ui: any
   riverpod: any
+  flutter_bloc: ^9.1.4
+  uuid: ^4.7.0
+  device_info_plus: ^13.3.0
+  android_id: ^1.0.0
+  flutter_image_compress: ^2.5.2
 
 dev_dependencies:
   sentry_dart_plugin: ^3.2.0
@@ -80,6 +85,7 @@ dev_dependencies:
   # The following section is specific to Flutter.
   google_sign_in_platform_interface: any
   plugin_platform_interface: any
+  bloc_test: ^10.0.2
 flutter:
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

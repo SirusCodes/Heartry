@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/quill_delta.dart';
 
@@ -81,10 +82,7 @@ class PoemTextPainter extends CustomPainter {
     double currentY = (size.height - totalHeight) / 2;
 
     if (titlePainter != null) {
-      titlePainter.paint(
-        canvas,
-        Offset((maxWidth - titlePainter.width) / 2, currentY),
-      );
+      titlePainter.paint(canvas, Offset((maxWidth - titlePainter.width) / 2, currentY));
       currentY += titlePainter.height + POEM_SPACING;
     }
 
@@ -92,10 +90,7 @@ class PoemTextPainter extends CustomPainter {
     currentY += paragraph.height;
 
     currentY += POEM_SPACING;
-    poetPainter.paint(
-      canvas,
-      Offset((maxWidth - poetPainter.width) / 2, currentY),
-    );
+    poetPainter.paint(canvas, Offset((maxWidth - poetPainter.width) / 2, currentY));
   }
 
   TextPainter _buildTitle(double maxWidth) {
@@ -112,9 +107,7 @@ class PoemTextPainter extends CustomPainter {
       ),
       maxLines: POEM_TITLE_MAX_LINES,
       textDirection: TextDirection.ltr,
-      textScaler: TextScaler.linear(
-        scale,
-      ).clamp(minScaleFactor: 1, maxScaleFactor: 1.2),
+      textScaler: TextScaler.linear(scale).clamp(minScaleFactor: 1, maxScaleFactor: 1.2),
     );
 
     painter.layout(maxWidth: maxWidth);
@@ -134,9 +127,7 @@ class PoemTextPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
       maxLines: POET_NAME_MAX_LINES,
-      textScaler: TextScaler.linear(
-        scale,
-      ).clamp(minScaleFactor: 1, maxScaleFactor: 1.2),
+      textScaler: TextScaler.linear(scale).clamp(minScaleFactor: 1, maxScaleFactor: 1.2),
     );
 
     painter.layout(maxWidth: maxWidth);
@@ -145,33 +136,20 @@ class PoemTextPainter extends CustomPainter {
 
   ui.Paragraph _buildParagraph(double maxWidth) {
     final ui.ParagraphBuilder paragraphBuilder = ui.ParagraphBuilder(
-      ui.ParagraphStyle(
-        textAlign: ui.TextAlign.center,
-        fontFamily: fontFamily.name,
-        fontSize: POEM_TEXT_SIZE * scale,
-      ),
+      ui.ParagraphStyle(textAlign: ui.TextAlign.center, fontFamily: fontFamily.name, fontSize: POEM_TEXT_SIZE * scale),
     );
 
     _addDeltaToParagraph(
       paragraphBuilder,
       poem,
-      TextStyle(
-        color: color,
-        fontFamily: fontFamily.name,
-        fontSize: POEM_TEXT_SIZE * scale,
-      ),
+      TextStyle(color: color, fontFamily: fontFamily.name, fontSize: POEM_TEXT_SIZE * scale),
     );
 
-    final ui.Paragraph paragraph = paragraphBuilder.build()
-      ..layout(ui.ParagraphConstraints(width: maxWidth));
+    final ui.Paragraph paragraph = paragraphBuilder.build()..layout(ui.ParagraphConstraints(width: maxWidth));
     return paragraph;
   }
 
-  void _addDeltaToParagraph(
-    ui.ParagraphBuilder builder,
-    Delta delta,
-    TextStyle baseStyle,
-  ) {
+  void _addDeltaToParagraph(ui.ParagraphBuilder builder, Delta delta, TextStyle baseStyle) {
     for (final op in delta.toList()) {
       final insert = op.data;
       if (insert is String) {

@@ -18,21 +18,11 @@ Map<String, dynamic> buildLegacyTemplateJson({
   Map<String, dynamic> current = {'type': 'text'};
 
   if (frameType == 'frosted_glass') {
-    current = {
-      'type': 'padding',
-      'horizontal': innerPaddingH,
-      'vertical': innerPaddingV,
-      'next': current,
-    };
+    current = {'type': 'padding', 'horizontal': innerPaddingH, 'vertical': innerPaddingV, 'next': current};
     current = {'type': 'frosted_glass', 'next': current};
   }
 
-  current = {
-    'type': 'padding',
-    'horizontal': outerPaddingH,
-    'vertical': outerPaddingV,
-    'next': current,
-  };
+  current = {'type': 'padding', 'horizontal': outerPaddingH, 'vertical': outerPaddingV, 'next': current};
 
   current = {'type': 'page_counter', 'next': current};
 
@@ -41,19 +31,9 @@ Map<String, dynamic> buildLegacyTemplateJson({
   } else if (overlayType == 'blur_overlay') {
     current = {'type': 'blur_overlay', 'blur': 5.0, 'next': current};
   } else if (overlayType == 'translucent_overlay') {
-    current = {
-      'type': 'translucent_overlay',
-      'color': 4294967295,
-      'opacity': 0.2,
-      'next': current,
-    };
+    current = {'type': 'translucent_overlay', 'color': 4294967295, 'opacity': 0.2, 'next': current};
   } else if (overlayType == 'blur_translucent') {
-    current = {
-      'type': 'translucent_overlay',
-      'color': 4294967295,
-      'opacity': 0.2,
-      'next': current,
-    };
+    current = {'type': 'translucent_overlay', 'color': 4294967295, 'opacity': 0.2, 'next': current};
     current = {'type': 'blur_overlay', 'blur': 5.0, 'next': current};
   }
 
@@ -69,9 +49,7 @@ Map<String, dynamic> buildLegacyTemplateJson({
 }
 
 void main() {
-  testWidgets('layer-based serializer matches legacy default template JSON', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('layer-based serializer matches legacy default template JSON', (WidgetTester tester) async {
     late Map<String, dynamic> actual;
 
     await tester.pumpWidget(
@@ -118,9 +96,7 @@ void main() {
     );
   });
 
-  testWidgets('layer-based serializer matches legacy composed template JSON', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('layer-based serializer matches legacy composed template JSON', (WidgetTester tester) async {
     late Map<String, dynamic> actual;
 
     await tester.pumpWidget(
@@ -138,10 +114,7 @@ void main() {
               const CustomTemplateLayerConfig(
                 backgroundType: LayerType.imageBackground,
                 imageBase64: 'encoded-image',
-                overlayTypes: [
-                  LayerType.translucentOverlay,
-                  LayerType.blurOverlay,
-                ],
+                overlayTypes: [LayerType.translucentOverlay, LayerType.blurOverlay],
                 frameType: LayerType.frostedGlass,
                 outerPaddingH: 24,
                 outerPaddingV: 32,

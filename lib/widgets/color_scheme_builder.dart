@@ -3,15 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../utils/theme.dart';
 
-typedef ColorSchemeBuilderFunction =
-    Widget Function(ColorScheme lightColorScheme, ColorScheme darkColorScheme);
+typedef ColorSchemeBuilderFunction = Widget Function(ColorScheme lightColorScheme, ColorScheme darkColorScheme);
 
 class ColorSchemeBuilder extends StatelessWidget {
-  const ColorSchemeBuilder({
-    super.key,
-    required this.builder,
-    required this.accentColor,
-  });
+  const ColorSchemeBuilder({super.key, required this.builder, required this.accentColor});
 
   final ColorSchemeBuilderFunction builder;
   final Color? accentColor;
@@ -20,14 +15,8 @@ class ColorSchemeBuilder extends StatelessWidget {
   Widget build(BuildContext context) {
     if (accentColor != null) {
       return builder(
-        ColorScheme.fromSeed(
-          seedColor: accentColor!,
-          brightness: Brightness.light,
-        ),
-        ColorScheme.fromSeed(
-          seedColor: accentColor!,
-          brightness: Brightness.dark,
-        ),
+        ColorScheme.fromSeed(seedColor: accentColor!, brightness: Brightness.light),
+        ColorScheme.fromSeed(seedColor: accentColor!, brightness: Brightness.dark),
       );
     }
 

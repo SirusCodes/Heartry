@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../database/database.dart';
+import '../init_get_it.dart';
 import '../models/theme_detail_model/theme_detail_model.dart';
 import '../utils/theme.dart';
 
-final themeProvider = AsyncNotifierProvider<ThemeProvider, ThemeDetailModel>(
-  () => ThemeProvider(),
-);
+final themeProvider = AsyncNotifierProvider<ThemeProvider, ThemeDetailModel>(() => ThemeProvider());
 
 class ThemeProvider extends AsyncNotifier<ThemeDetailModel> {
   static const _themeKey = "theme";
@@ -25,19 +25,28 @@ class ThemeProvider extends AsyncNotifier<ThemeDetailModel> {
     );
   }
 
+  void _markPrefsDirty() {
+    if (locator.isRegistered<Database>()) {
+      unawaited(locator<Database>().markPrefsDirty());
+    }
+  }
+
   void setTheme(ThemeType theme) {
     _sharedPreferences.setString(_themeKey, theme.toString());
-    state = AsyncData(state.asData!.value.copyWith(themeType: theme));
+    _markPrefsDirty();
+    state = state.whenData((value) => value.copyWith(themeType: theme));
   }
 
   void setAccentColor(Color color) {
     _sharedPreferences.setInt(_accentColorKey, color.toARGB32());
-    state = AsyncData(state.asData!.value.copyWith(accentColor: color));
+    _markPrefsDirty();
+    state = state.whenData((value) => value.copyWith(accentColor: color));
   }
 
   void setToDynamicColor() {
     _sharedPreferences.remove(_accentColorKey);
-    state = AsyncData(state.asData!.value.removeAccentColor());
+    _markPrefsDirty();
+    state = state.whenData((value) => value.removeAccentColor());
   }
 
   @override

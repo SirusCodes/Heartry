@@ -6,17 +6,12 @@ part of 'theme_detail_model.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-ThemeDetailModel _$ThemeDetailModelFromJson(Map<String, dynamic> json) =>
-    ThemeDetailModel(
-      themeType: $enumDecode(_$ThemeTypeEnumMap, json['themeType']),
-      accentColor: const NullableColorConverter().fromJson(
-        (json['accentColor'] as num?)?.toInt(),
-      ),
-    );
+ThemeDetailModel _$ThemeDetailModelFromJson(Map<String, dynamic> json) => ThemeDetailModel(
+  themeType: $enumDecode(_$ThemeTypeEnumMap, json['themeType']),
+  accentColor: const NullableColorConverter().fromJson((json['accentColor'] as num?)?.toInt()),
+);
 
-Map<String, dynamic> _$ThemeDetailModelToJson(
-  ThemeDetailModel instance,
-) => <String, dynamic>{
+Map<String, dynamic> _$ThemeDetailModelToJson(ThemeDetailModel instance) => <String, dynamic>{
   'themeType': _$ThemeTypeEnumMap[instance.themeType]!,
   'accentColor': const NullableColorConverter().toJson(instance.accentColor),
 };

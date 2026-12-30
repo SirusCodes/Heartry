@@ -35,6 +35,9 @@ class PoemModelConverter extends JsonConverter<List<PoemModel>, List?> {
         if (map['createdAt'] == null && map['lastEdit'] != null) {
           map['createdAt'] = map['lastEdit'];
         }
+        map['serverVersion'] = 0;
+        map['isDirty'] = true;
+        map['isHardDeleted'] ??= false;
         return PoemModel.fromJson(map);
       }
       return PoemModel.fromJson(e);

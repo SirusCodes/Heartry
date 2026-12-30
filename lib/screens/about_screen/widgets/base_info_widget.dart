@@ -1,11 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class BaseInfoWidget extends StatelessWidget {
-  const BaseInfoWidget({
-    super.key,
-    required this.children,
-    required this.title,
-  });
+  const BaseInfoWidget({super.key, required this.children, required this.title});
 
   final List<Widget> children;
   final String title;
@@ -29,9 +25,7 @@ class BaseInfoWidget extends StatelessWidget {
               padding: const EdgeInsets.only(top: 15.0, left: 15.0),
               child: Text(
                 title,
-                style: theme.textTheme.bodyMedium!.copyWith(
-                  color: theme.colorScheme.secondary,
-                ),
+                style: theme.textTheme.bodyMedium!.copyWith(color: theme.colorScheme.secondary),
                 textAlign: TextAlign.start,
               ),
             ),

@@ -32,18 +32,10 @@ enum ThemeType {
 class PoemCardTheme extends ThemeExtension<PoemCardTheme> {
   final Color backgroundColor, borderColor, textColor;
 
-  PoemCardTheme({
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.textColor,
-  });
+  PoemCardTheme({required this.backgroundColor, required this.borderColor, required this.textColor});
 
   @override
-  ThemeExtension<PoemCardTheme> copyWith({
-    Color? backgroundColor,
-    Color? borderColor,
-    Color? textColor,
-  }) {
+  ThemeExtension<PoemCardTheme> copyWith({Color? backgroundColor, Color? borderColor, Color? textColor}) {
     return PoemCardTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
       borderColor: borderColor ?? this.borderColor,
@@ -52,22 +44,15 @@ class PoemCardTheme extends ThemeExtension<PoemCardTheme> {
   }
 
   @override
-  ThemeExtension<PoemCardTheme> lerp(
-    covariant ThemeExtension<PoemCardTheme>? other,
-    double t,
-  ) {
+  ThemeExtension<PoemCardTheme> lerp(covariant ThemeExtension<PoemCardTheme>? other, double t) {
     if (other is! PoemCardTheme) {
       return this;
     }
 
     return PoemCardTheme(
-      backgroundColor:
-          Color.lerp(backgroundColor, other.backgroundColor, t) ??
-          Colors.transparent,
-      borderColor:
-          Color.lerp(borderColor, other.borderColor, t) ?? Colors.transparent,
-      textColor:
-          Color.lerp(textColor, other.textColor, t) ?? Colors.transparent,
+      backgroundColor: Color.lerp(backgroundColor, other.backgroundColor, t) ?? Colors.transparent,
+      borderColor: Color.lerp(borderColor, other.borderColor, t) ?? Colors.transparent,
+      textColor: Color.lerp(textColor, other.textColor, t) ?? Colors.transparent,
     );
   }
 }
@@ -75,18 +60,10 @@ class PoemCardTheme extends ThemeExtension<PoemCardTheme> {
 class SelectedPoemCardTheme extends ThemeExtension<SelectedPoemCardTheme> {
   final Color backgroundColor, borderColor, textColor;
 
-  SelectedPoemCardTheme({
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.textColor,
-  });
+  SelectedPoemCardTheme({required this.backgroundColor, required this.borderColor, required this.textColor});
 
   @override
-  ThemeExtension<SelectedPoemCardTheme> copyWith({
-    Color? backgroundColor,
-    Color? borderColor,
-    Color? textColor,
-  }) {
+  ThemeExtension<SelectedPoemCardTheme> copyWith({Color? backgroundColor, Color? borderColor, Color? textColor}) {
     return SelectedPoemCardTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
       borderColor: borderColor ?? this.borderColor,
@@ -95,22 +72,15 @@ class SelectedPoemCardTheme extends ThemeExtension<SelectedPoemCardTheme> {
   }
 
   @override
-  ThemeExtension<SelectedPoemCardTheme> lerp(
-    covariant ThemeExtension<SelectedPoemCardTheme>? other,
-    double t,
-  ) {
+  ThemeExtension<SelectedPoemCardTheme> lerp(covariant ThemeExtension<SelectedPoemCardTheme>? other, double t) {
     if (other is! SelectedPoemCardTheme) {
       return this;
     }
 
     return SelectedPoemCardTheme(
-      backgroundColor:
-          Color.lerp(backgroundColor, other.backgroundColor, t) ??
-          Colors.transparent,
-      borderColor:
-          Color.lerp(borderColor, other.borderColor, t) ?? Colors.transparent,
-      textColor:
-          Color.lerp(textColor, other.textColor, t) ?? Colors.transparent,
+      backgroundColor: Color.lerp(backgroundColor, other.backgroundColor, t) ?? Colors.transparent,
+      borderColor: Color.lerp(borderColor, other.borderColor, t) ?? Colors.transparent,
+      textColor: Color.lerp(textColor, other.textColor, t) ?? Colors.transparent,
     );
   }
 }

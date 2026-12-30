@@ -1,71 +1,69 @@
-export interface Env {
-	GOOGLE_CLIENT_ID: string;
-	GOOGLE_CLIENT_SECRET: string;
-}
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { runTombstoneCleanup } from "./jobs/cleanup-tombstones";
+import { assetRoutes } from "./routes/assets";
+import { authRoutes } from "./routes/auth";
+import { deviceRoutes } from "./routes/devices";
+import { legacyOAuthRoutes } from "./routes/legacy-oauth";
+import { syncRoutes } from "./routes/sync";
+import type { AppBindings, AppEnv } from "./types";
 
-interface OAuthRequest {
-	code: string;
-}
+export type Env = AppBindings;
 
-interface RefreshTokenRequest {
-	refresh_token: string;
-}
+export const app = new Hono<AppEnv>();
+
+app.use(
+	"*",
+	cors({
+		origin: "*",
+		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+		allowHeaders: ["Authorization", "Content-Type", "X-Asset-Kind", "If-None-Match"],
+		exposeHeaders: ["ETag", "Content-Type", "Cache-Control"],
+		maxAge: 86400,
+	}),
+);
+
+app.use("*", async (c, next) => {
+	await next();
+	c.header("X-Content-Type-Options", "nosniff");
+	const path = c.req.path;
+	if (path.startsWith("/api/v1/auth/") || path === "/api/oauth" || path === "/api/refresh_token") {
+		c.header("Cache-Control", "no-store");
+	}
+});
+
+app.onError((err, c) => {
+	console.error("Unhandled worker error:", err);
+	return c.json({ error: "INTERNAL_ERROR", message: "Internal server error" }, 500);
+});
+
+app.get("/", (c) => c.text("Hello World!"));
+
+app.get("/health", (c) => {
+	c.header("Cache-Control", "no-store");
+	return c.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+// Legacy Google Drive OAuth routes (preserved for v2.12.0 clients & Drive backup)
+app.route("/api", legacyOAuthRoutes);
+
+// Sync Engine v1 API
+app.route("/api/v1/auth", authRoutes);
+app.route("/api/v1", deviceRoutes);
+app.route("/api/v1/assets", assetRoutes);
+app.route("/api/v1/sync", syncRoutes);
+
+app.notFound((c) => c.json({ error: "NOT_FOUND", message: "Route not found" }, 404));
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
-		const url = new URL(request.url);
-
-		if (request.method === 'POST' && url.pathname === '/api/oauth') {
-			const body = await request.json<OAuthRequest>();
-
-			const response = await fetch('https://oauth2.googleapis.com/token', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded',
-				},
-				body: new URLSearchParams({
-					client_id: env.GOOGLE_CLIENT_ID,
-					client_secret: env.GOOGLE_CLIENT_SECRET,
-					code: body.code,
-					grant_type: 'authorization_code',
-					redirect_uri: 'https://heartry.darshanrander.com/',
+	fetch: (request: Request, env: AppBindings, ctx: ExecutionContext) => app.fetch(request, env, ctx),
+	scheduled: async (controller: ScheduledController, env: AppBindings, ctx: ExecutionContext) => {
+		if (controller.cron === "0 3 * * *") {
+			ctx.waitUntil(
+				runTombstoneCleanup(env).catch((err) => {
+					console.error("Scheduled tombstone cleanup failed:", err);
 				}),
-			});
-
-			const data = await response.text();
-			return new Response(data, {
-				status: response.status,
-				headers: { 'Content-Type': 'application/json' },
-			});
+			);
 		}
-
-		if (request.method === 'POST' && url.pathname === '/api/refresh_token') {
-			const body = await request.json<RefreshTokenRequest>();
-
-			const response = await fetch('https://oauth2.googleapis.com/token', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded',
-				},
-				body: new URLSearchParams({
-					client_id: env.GOOGLE_CLIENT_ID,
-					client_secret: env.GOOGLE_CLIENT_SECRET,
-					refresh_token: body.refresh_token,
-					grant_type: 'refresh_token',
-				}),
-			});
-
-			const data = await response.text();
-			return new Response(data, {
-				status: response.status,
-				headers: { 'Content-Type': 'application/json' },
-			});
-		}
-
-		if (request.method === 'GET' && url.pathname === '/') {
-			return new Response('Hello World!');
-		}
-
-		return new Response('Method not allowed', { status: 405 });
 	},
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<AppBindings>;

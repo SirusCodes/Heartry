@@ -2,22 +2,27 @@
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
-import 'package:heartry/providers/auth_provider.dart';
+import 'package:heartry/cubits/auth/auth_cubit.dart';
+import 'package:heartry/cubits/auth/auth_state.dart';
+import 'package:heartry/services/api_client.dart';
+import 'package:heartry/services/auth_service.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class MockGoogleSignInPlatform extends Fake
-    with MockPlatformInterfaceMixin
-    implements GoogleSignInPlatform {
+import 'helpers/fake_auth_service.dart';
+import 'helpers/fake_sync_service.dart';
+import 'helpers/sync_test_fixtures.dart';
+
+class _MockGoogleSignInPlatform extends Fake with MockPlatformInterfaceMixin implements GoogleSignInPlatform {
   @override
   Stream<AuthenticationEvent>? get authenticationEvents => const Stream.empty();
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
-    if (invocation.memberName == #initWithParams ||
-        invocation.memberName == #init) {
+    if (invocation.memberName == #initWithParams || invocation.memberName == #init) {
       return Future<void>.value();
     }
     if (invocation.memberName == #attemptLightweightAuthentication) {
@@ -29,32 +34,34 @@ class MockGoogleSignInPlatform extends Fake
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   setUp(() {
-    GoogleSignInPlatform.instance = MockGoogleSignInPlatform();
+    SharedPreferences.setMockInitialValues({});
+    GoogleSignInPlatform.instance = _MockGoogleSignInPlatform();
   });
 
-  group('AuthProvider Tests', () {
-    test('Initial state of AuthProvider is null when not signed in', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+  group('AuthService & AuthCubit unauthenticated behavior', () {
+    test('AuthService reports no session when token store is empty', () async {
+      final authService = AuthService(
+        apiClient: ApiClient(tokenStore: InMemoryTokenStore()),
+        googleIdTokenProvider: () async => null,
+      );
 
-      final state = await container.read(authProvider.future);
-      expect(state, isNull);
+      expect(await authService.hasSession(), isFalse);
+      final result = await authService.signIn();
+      expect(result, isNull);
     });
 
-    test(
-      'AuthProvider state evaluates to AsyncData when unauthenticated',
-      () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+    test('AuthCubit emits Unauthenticated when no session exists on init', () async {
+      final harness = await SyncTestHarness.create(prefix: 'heartry_auth_test_', api: FakeSyncService(signedIn: false));
+      addTearDown(harness.dispose);
 
-        await container.read(authProvider.future);
-        final asyncValue = container.read(authProvider);
+      final cubit = AuthCubit(authService: FakeAuthService(harness.api), deviceService: harness.api.deviceService);
+      addTearDown(cubit.close);
 
-        expect(asyncValue.hasValue, isTrue);
-        expect(asyncValue.value, isNull);
-      },
-    );
+      await cubit.init();
+      expect(cubit.state, const AuthUnauthenticated());
+    });
   });
 }

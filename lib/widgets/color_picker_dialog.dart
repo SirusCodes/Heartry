@@ -1,8 +1,7 @@
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-typedef OkResponseColorPicker =
-    void Function(Color selectedColor, bool dynamicColorStatus);
+typedef OkResponseColorPicker = void Function(Color selectedColor, bool dynamicColorStatus);
 
 void showColorPickerWithDynamic({
   required BuildContext context,
@@ -12,26 +11,19 @@ void showColorPickerWithDynamic({
   showDialog(
     context: context,
     builder: (context) => Dialog(
-      child: _ColorPickerWithDynamic(
-        currentColor: currentColor,
-        onOkPressed: onOkPressed,
-      ),
+      child: _ColorPickerWithDynamic(currentColor: currentColor, onOkPressed: onOkPressed),
     ),
   );
 }
 
 class _ColorPickerWithDynamic extends StatefulWidget {
-  const _ColorPickerWithDynamic({
-    required this.currentColor,
-    required this.onOkPressed,
-  });
+  const _ColorPickerWithDynamic({required this.currentColor, required this.onOkPressed});
 
   final Color? currentColor;
   final OkResponseColorPicker onOkPressed;
 
   @override
-  State<_ColorPickerWithDynamic> createState() =>
-      _ColorPickerWithDynamicState();
+  State<_ColorPickerWithDynamic> createState() => _ColorPickerWithDynamicState();
 }
 
 class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
@@ -54,10 +46,7 @@ class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
           padding: const EdgeInsets.all(8.0),
           child: Row(
             children: [
-              Switch(
-                value: isDynamic,
-                onChanged: (_) => setState(() => isDynamic = !isDynamic),
-              ),
+              Switch(value: isDynamic, onChanged: (_) => setState(() => isDynamic = !isDynamic)),
               const SizedBox(width: 8),
               const Text("Use Dynamic theme"),
             ],
@@ -74,24 +63,18 @@ class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
             runSpacing: 5,
             enableShadesSelection: false,
             heading: const Text('Select color'),
-            pickersEnabled: const <ColorPickerType, bool>{
-              ColorPickerType.primary: false,
-            },
+            pickersEnabled: const <ColorPickerType, bool>{ColorPickerType.primary: false},
           ),
         Padding(
           padding: const EdgeInsets.all(8.0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text("Cancel"),
-              ),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
               TextButton(
                 onPressed: isDynamic || selectedColor != null
                     ? () {
-                        if (selectedColor != null)
-                          widget.onOkPressed(selectedColor!, isDynamic);
+                        if (selectedColor != null) widget.onOkPressed(selectedColor!, isDynamic);
                         Navigator.of(context).pop();
                       }
                     : null,
@@ -113,20 +96,13 @@ void showColorPicker({
   showDialog(
     context: context,
     builder: (context) => Dialog(
-      child: ColorPaletteSelector(
-        currentColor: currentColor,
-        onColorSelected: onOkPressed,
-      ),
+      child: ColorPaletteSelector(currentColor: currentColor, onColorSelected: onOkPressed),
     ),
   );
 }
 
 class ColorPaletteSelector extends StatefulWidget {
-  const ColorPaletteSelector({
-    super.key,
-    required this.currentColor,
-    required this.onColorSelected,
-  });
+  const ColorPaletteSelector({super.key, required this.currentColor, required this.onColorSelected});
 
   final Color? currentColor;
   final ValueChanged<Color> onColorSelected;
@@ -173,14 +149,10 @@ class _ColorPaletteSelectorState extends State<ColorPaletteSelector> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text("Cancel"),
-              ),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
               TextButton(
                 onPressed: () {
-                  if (selectedColor != null)
-                    widget.onColorSelected(selectedColor!);
+                  if (selectedColor != null) widget.onColorSelected(selectedColor!);
                   Navigator.of(context).pop();
                 },
                 child: const Text("Ok"),

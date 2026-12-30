@@ -23,13 +23,7 @@ extension on ThemeData {
 }
 
 class PoemCard extends StatelessWidget {
-  const PoemCard({
-    super.key,
-    required this.model,
-    required this.onPressed,
-    this.onLongPress,
-    this.isSelected = false,
-  });
+  const PoemCard({super.key, required this.model, required this.onPressed, this.onLongPress, this.isSelected = false});
 
   final PoemModel model;
   final bool isSelected;
@@ -50,9 +44,7 @@ class PoemCard extends StatelessWidget {
         padding: const EdgeInsets.all(10.0),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(15),
-          color: isSelected
-              ? selectedPoemCardTheme.backgroundColor
-              : poemCardTheme.backgroundColor,
+          color: isSelected ? selectedPoemCardTheme.backgroundColor : poemCardTheme.backgroundColor,
           border: isSelected
               ? Border.all(color: selectedPoemCardTheme.borderColor)
               : Border.all(color: poemCardTheme.borderColor),
@@ -64,11 +56,8 @@ class PoemCard extends StatelessWidget {
               Text(
                 model.title,
                 textAlign: TextAlign.start,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: isSelected
-                      ? selectedPoemCardTheme.textColor
-                      : poemCardTheme.textColor,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(color: isSelected ? selectedPoemCardTheme.textColor : poemCardTheme.textColor),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -79,11 +68,8 @@ class PoemCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 maxLines: 10,
                 textAlign: TextAlign.start,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: isSelected
-                      ? selectedPoemCardTheme.textColor
-                      : poemCardTheme.textColor,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: isSelected ? selectedPoemCardTheme.textColor : poemCardTheme.textColor),
               ),
             if (model.createdAt != null || model.lastEdit != null) ...[
               const SizedBox(height: 8),
@@ -91,10 +77,9 @@ class PoemCard extends StatelessWidget {
                 model: model,
                 textAlign: TextAlign.end,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: (isSelected
-                          ? selectedPoemCardTheme.textColor
-                          : poemCardTheme.textColor)
-                      .withValues(alpha: 0.6),
+                  color: (isSelected ? selectedPoemCardTheme.textColor : poemCardTheme.textColor).withValues(
+                    alpha: 0.6,
+                  ),
                 ),
               ),
             ],

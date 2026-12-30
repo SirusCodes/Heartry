@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+
 import '../database/database.dart';
 import '../image_builder/core/image_layer.dart';
 import '../init_get_it.dart';
@@ -9,11 +11,7 @@ class SaveTemplateDialog extends StatefulWidget {
   final ImageLayer rootLayer;
   final VoidCallback onSaved;
 
-  const SaveTemplateDialog({
-    super.key,
-    required this.rootLayer,
-    required this.onSaved,
-  });
+  const SaveTemplateDialog({super.key, required this.rootLayer, required this.onSaved});
 
   @override
   State<SaveTemplateDialog> createState() => _SaveTemplateDialogState();
@@ -34,10 +32,7 @@ class _SaveTemplateDialogState extends State<SaveTemplateDialog> {
       title: const Text("Save Custom Template"),
       content: TextField(
         controller: _controller,
-        decoration: const InputDecoration(
-          labelText: "Template Name",
-          hintText: "e.g., Cool Blur Vignette",
-        ),
+        decoration: const InputDecoration(labelText: "Template Name", hintText: "e.g., Cool Blur Vignette"),
         autofocus: true,
       ),
       actions: [
@@ -53,6 +48,8 @@ class _SaveTemplateDialogState extends State<SaveTemplateDialog> {
                     name: name,
                     data: json.encode(serialized),
                     isDefault: false,
+                    serverVersion: 0,
+                    isDirty: true,
                   ),
                 );
 
@@ -60,11 +57,8 @@ class _SaveTemplateDialogState extends State<SaveTemplateDialog> {
 
                 if (context.mounted) {
                   context.pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Template "$name" saved successfully!'),
-                    ),
-                  );
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text('Template "$name" saved successfully!')));
                 }
               }
             }

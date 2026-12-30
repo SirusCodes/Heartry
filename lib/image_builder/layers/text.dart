@@ -3,10 +3,7 @@ part of '../core/image_layer.dart';
 class TextLayer extends ImageLayer {
   TextLayer({super.key, required this.controller}) : super(nextLayer: null);
 
-  factory TextLayer.fromJson(
-    Map<String, dynamic> json,
-    ImageController controller,
-  ) {
+  factory TextLayer.fromJson(Map<String, dynamic> json, ImageController controller) {
     return TextLayer(controller: controller);
   }
 
@@ -119,9 +116,7 @@ class TextLayer extends ImageLayer {
                 builder: (context, value, child) => _FontFamilyHandler(
                   value: value,
                   onChanged: (value) {
-                    controller.textStyle = controller.textStyle.copyWith(
-                      fontFamily: value.name,
-                    );
+                    controller.textStyle = controller.textStyle.copyWith(fontFamily: value.name);
                     _fontFamily.value = value;
                   },
                 ),
@@ -167,14 +162,9 @@ class _FontFamilyHandler extends StatelessWidget {
             tileColor: isSelected ? colorScheme.primary.withAlpha(30) : null,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: isSelected
-                  ? BorderSide(color: colorScheme.primary, width: 2)
-                  : BorderSide.none,
+              side: isSelected ? BorderSide(color: colorScheme.primary, width: 2) : BorderSide.none,
             ),
-            title: Text(
-              font.displayName,
-              style: TextStyle(fontFamily: font.name, fontSize: 25),
-            ),
+            title: Text(font.displayName, style: TextStyle(fontFamily: font.name, fontSize: 25)),
             onTap: () {
               onChanged(font);
             },

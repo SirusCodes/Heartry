@@ -4,11 +4,7 @@ import '../utils/color_helper.dart';
 import 'color_picker_dialog.dart';
 
 class GradientPaletteSelector extends StatelessWidget {
-  const GradientPaletteSelector({
-    super.key,
-    required this.gradient,
-    required this.onChanged,
-  });
+  const GradientPaletteSelector({super.key, required this.gradient, required this.onChanged});
 
   final List<Color> gradient;
   final ValueChanged<List<Color>> onChanged;
@@ -51,20 +47,10 @@ class GradientPaletteSelector extends StatelessWidget {
             ListTile(
               key: ValueKey("${gradient[i].hashCode}-$i"),
               tileColor: gradient[i],
-              leading: Icon(
-                Icons.menu,
-                color: useWhiteForeground(gradient[i])
-                    ? Colors.white
-                    : Colors.black,
-              ),
+              leading: Icon(Icons.menu, color: useWhiteForeground(gradient[i]) ? Colors.white : Colors.black),
               trailing: gradient.length > 2
                   ? IconButton(
-                      icon: Icon(
-                        Icons.close,
-                        color: useWhiteForeground(gradient[i])
-                            ? Colors.white
-                            : Colors.black,
-                      ),
+                      icon: Icon(Icons.close, color: useWhiteForeground(gradient[i]) ? Colors.white : Colors.black),
                       onPressed: () {
                         final newList = List<Color>.from(gradient);
                         newList.removeAt(i);
@@ -75,9 +61,7 @@ class GradientPaletteSelector extends StatelessWidget {
               onTap: () => showColorPicker(
                 context: context,
                 currentColor: gradient[i],
-                onOkPressed: (color) => onChanged(
-                  List.from(gradient.map((e) => e == gradient[i] ? color : e)),
-                ),
+                onOkPressed: (color) => onChanged(List.from(gradient.map((e) => e == gradient[i] ? color : e))),
               ),
             ),
         ],

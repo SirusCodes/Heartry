@@ -6,8 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:googleapis/drive/v3.dart' as gapis;
-import 'package:heartry/utils/poem_utils.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,22 +16,13 @@ import '../database/config.dart';
 import '../database/database.dart';
 import '../init_get_it.dart';
 import '../models/backup_model/backup_model.dart';
+import '../utils/poem_utils.dart';
 import 'theme_provider.dart';
 import 'token_manager.dart';
 
-enum BackupRestoreState {
-  idle,
-  backingUp,
-  restoring,
-  success,
-  skipBackup,
-  error,
-}
+enum BackupRestoreState { idle, backingUp, success, skipBackup, error }
 
-final backupManagerProvider =
-    NotifierProvider<BackupManagerProvider, BackupRestoreState>(
-      BackupManagerProvider.new,
-    );
+final backupManagerProvider = NotifierProvider<BackupManagerProvider, BackupRestoreState>(BackupManagerProvider.new);
 
 class BackupManagerProvider extends Notifier<BackupRestoreState> {
   @override
@@ -42,8 +33,9 @@ class BackupManagerProvider extends Notifier<BackupRestoreState> {
   Future<void> backup({bool forceBackup = false}) async {
     state = BackupRestoreState.backingUp;
     final manager = ref.read(backupRestoreManagerProvider);
+    io.File? file;
     try {
-      final file = await manager.createBackupFile();
+      file = await manager.createBackupFile();
       final backupHash = await manager.getBackupFileHash(file);
       final isSameAsLastBackup = await manager.isSameAsLastBackup(backupHash);
 
@@ -53,103 +45,144 @@ class BackupManagerProvider extends Notifier<BackupRestoreState> {
       }
 
       final dateTime = await manager.backup(file);
-      state = BackupRestoreState.success;
-
       await manager.setBackupHash(backupHash);
       ref.read(configProvider.notifier).lastBackup = dateTime;
+      state = BackupRestoreState.success;
     } catch (e, st) {
       unawaited(Sentry.captureException(e, stackTrace: st));
       state = BackupRestoreState.error;
+    } finally {
+      if (file != null && file.existsSync()) {
+        try {
+          await file.delete();
+        } catch (_) {}
+      }
     }
   }
 }
 
-final backupRestoreManagerProvider = Provider<BackupRestoreManagerProvider>(
-  (ref) => BackupRestoreManagerProvider(ref),
-);
+final backupRestoreManagerProvider = Provider<BackupRestoreManagerProvider>((ref) => BackupRestoreManagerProvider(ref));
 
 class BackupRestoreManagerProvider {
   const BackupRestoreManagerProvider(this.ref);
 
+  static const Set<String> _excludedPrefKeys = {
+    'lastBackupFileHash',
+    'lastBackup',
+    'hasSeenSyncSetupPrompt',
+    'backupEmail',
+    'isAutoBackupEnabled',
+  };
+
   final Ref ref;
 
+  Future<T> _withDrive<T>(Future<T> Function(gapis.DriveApi drive) action) async {
+    final accessToken = await ref.read(tokenManagerProvider).getAccessToken();
+    final client = GoogleAuthClient(accessToken);
+    try {
+      return await action(gapis.DriveApi(client));
+    } finally {
+      client.close();
+    }
+  }
+
   Future<DateTime> backup(io.File file) async {
-    final drive = await _getDrive();
+    await _withDrive((drive) async {
+      await _uploadToDrive(file, drive);
+      await _deleteOldBackups(drive);
+    });
 
-    await _uploadToDrive(file, drive);
-    await _deleteOldBackups(drive);
-
-    return DateTime.now();
+    return DateTime.now().toUtc();
   }
 
   Future<DateTime> restore(String backupId) async {
     final downloadedFile = await _downloadFromDrive(backupId);
+    try {
+      final data = await downloadedFile.readAsString();
+      final backup = BackupModel.fromJson(json.decode(data));
 
-    final data = downloadedFile.readAsStringSync();
+      final db = locator.get<Database>();
+      final config = ref.read(configProvider.notifier);
 
-    final backup = BackupModel.fromJson(json.decode(data));
+      final normalizedPoems = _normalizePoems(backup.poems);
 
-    final db = locator.get<Database>();
-    final config = ref.read(configProvider.notifier);
-
-    final normalizedPoems = _normalizePoems(backup.poems);
-
-    await db.deleteAllPoems();
-    await db.insertBatchPoems(normalizedPoems);
-
-    if (backup.templates != null) {
       await db.transaction(() async {
-        await db.deleteAllTemplates();
-        final templatesModels = backup.templates!
-            .map((t) => TemplateModel.fromJson(t))
-            .toList();
-        await db.insertBatchTemplates(templatesModels);
+        await db.deleteAllPoems();
+        await db.insertBatchPoems(normalizedPoems);
+
+        if (backup.templates != null) {
+          await db.deleteAllTemplates();
+          final templatesModels = backup.templates!.map(templateFromBackupJson).toList();
+          await db.insertBatchTemplates(templatesModels);
+        }
+
+        await db.resetSyncCursorForRestore();
       });
+
+      await _setAllSharedPrefs(backup.prefs);
+
+      if (backup.image != null) {
+        final appDir = await getApplicationDocumentsDirectory();
+        final file = io.File(p.join(appDir.path, 'profile.png'));
+        await file.writeAsBytes(backup.image!, flush: true);
+        config.profile = file.path;
+      } else {
+        config.profile = null;
+      }
+
+      final fileHash = await getBackupFileHash(downloadedFile);
+      await setBackupHash(fileHash);
+
+      ref.invalidate(themeProvider);
+
+      return DateTime.now().toUtc();
+    } finally {
+      if (downloadedFile.existsSync()) {
+        try {
+          await downloadedFile.delete();
+        } catch (_) {}
+      }
     }
-
-    await _setAllSharedPrefs(backup.prefs);
-
-    if (backup.image != null) {
-      final appDir = await getApplicationDocumentsDirectory();
-      final file = io.File('${appDir.path}/profile.png')
-        ..writeAsBytesSync(backup.image!);
-      config.profile = file.path;
-    } else {
-      config.profile = null;
-    }
-
-    final fileHash = await getBackupFileHash(downloadedFile);
-
-    (setBackupHash(fileHash), downloadedFile.delete()).wait;
-
-    ref.invalidate(themeProvider);
-
-    return DateTime.now();
   }
 
   Future<BackupModel> getBackupModel(String backupId) async {
     final downloadedFile = await _downloadFromDrive(backupId);
-    final data = downloadedFile.readAsStringSync();
-    downloadedFile.deleteSync();
-    final backup = BackupModel.fromJson(json.decode(data));
-    return BackupModel(
-      poems: _normalizePoems(backup.poems),
-      prefs: backup.prefs,
-      image: backup.image,
-      templates: backup.templates,
-    );
+    try {
+      final data = await downloadedFile.readAsString();
+      final backup = BackupModel.fromJson(json.decode(data));
+      return BackupModel(
+        poems: _normalizePoems(backup.poems),
+        prefs: backup.prefs,
+        image: backup.image,
+        templates: backup.templates,
+      );
+    } finally {
+      if (downloadedFile.existsSync()) {
+        try {
+          await downloadedFile.delete();
+        } catch (_) {}
+      }
+    }
+  }
+
+  static TemplateModel templateFromBackupJson(Map<String, dynamic> json) {
+    final map = Map<String, dynamic>.from(json);
+    map['isDefault'] ??= false;
+    map['serverVersion'] = 0;
+    map['isDirty'] = true;
+    return TemplateModel.fromJson(map);
   }
 
   List<PoemModel> _normalizePoems(List<PoemModel> poems) {
-    return poems.map((p) {
-      final isRichEmpty = p.poemRich.toPlainText().trim().isEmpty;
-      var isPoemNotEmpty = p.poem.trim().isNotEmpty;
+    return poems.map((poemModel) {
+      final isRichEmpty = poemModel.poemRich.toPlainText().trim().isEmpty;
+      final isPoemNotEmpty = poemModel.poem.trim().isNotEmpty;
       if (isRichEmpty && isPoemNotEmpty) {
-        final text = p.poem.endsWith('\n') ? p.poem : '${p.poem}\n';
+        final text = poemModel.poem.endsWith('\n') ? poemModel.poem : '${poemModel.poem}\n';
         final newRich = Delta()..insert(text);
-        return p.copyWith(poemRich: newRich);
+        return poemModel.copyWith(poemRich: newRich);
       }
-      return p;
+      return poemModel;
     }).toList();
   }
 
@@ -160,34 +193,35 @@ class BackupRestoreManagerProvider {
   }
 
   Future<List<(String id, DateTime dateTime)>?> getAllBackups() async {
-    final drive = await _getDrive();
-    final files = await drive.files.list(
-      orderBy: "createdTime desc",
-      q: "name contains 'backup-'",
-      spaces: "appDataFolder",
-    );
+    return _withDrive((drive) async {
+      final files = await drive.files.list(
+        orderBy: "createdTime desc",
+        q: "name contains 'backup-'",
+        spaces: "appDataFolder",
+      );
 
-    return files.files?.map((e) => (e.id!, _getDateFromName(e.name!))).toList();
+      return files.files?.map((e) => (e.id!, _getDateFromName(e.name!))).toList();
+    });
   }
 
   Future<void> removeBackup(String id) async {
-    final drive = await _getDrive();
-    await drive.files.delete(id);
+    await _withDrive((drive) => drive.files.delete(id));
   }
 
   Future<DateTime?> getLastestBackupDate() async {
-    final drive = await _getDrive();
-    final files = await drive.files.list(
-      orderBy: "createdTime desc",
-      q: "name contains 'backup-'",
-      spaces: "appDataFolder",
-    );
-    final backupFiles = files.files;
-    if (backupFiles == null || backupFiles.isEmpty) {
-      return null;
-    }
+    return _withDrive((drive) async {
+      final files = await drive.files.list(
+        orderBy: "createdTime desc",
+        q: "name contains 'backup-'",
+        spaces: "appDataFolder",
+      );
+      final backupFiles = files.files;
+      if (backupFiles == null || backupFiles.isEmpty) {
+        return null;
+      }
 
-    return _getDateFromName(backupFiles.first.name!);
+      return _getDateFromName(backupFiles.first.name!);
+    });
   }
 
   Future<io.File> createBackupFile() async {
@@ -196,8 +230,12 @@ class BackupRestoreManagerProvider {
     final allPrefs = await _getAllSharedPrefs();
 
     List<int>? imageBytes;
-    if (allPrefs["profile"] != null) {
-      imageBytes = io.File(allPrefs["profile"]).readAsBytesSync();
+    final profilePath = allPrefs['profile'];
+    if (profilePath is String && profilePath.isNotEmpty) {
+      final profileFile = io.File(profilePath);
+      if (profileFile.existsSync()) {
+        imageBytes = await profileFile.readAsBytes();
+      }
     }
     final backup = BackupModel(
       poems: poems,
@@ -207,10 +245,10 @@ class BackupRestoreManagerProvider {
     );
 
     final data = json.encode(backup);
-    final dateTime = DateTime.now().toIso8601String();
+    final dateTime = DateTime.now().toUtc().toIso8601String();
     final tempDir = await getTemporaryDirectory();
-    final file = io.File('${tempDir.path}/backup-$dateTime.json')
-      ..writeAsStringSync(data);
+    final file = io.File(p.join(tempDir.path, 'backup-$dateTime.json'));
+    await file.writeAsString(data, flush: true);
 
     return file;
   }
@@ -228,7 +266,7 @@ class BackupRestoreManagerProvider {
 
   Future<void> setBackupHash(String newBackupHash) async {
     final sharedPrefs = await SharedPreferences.getInstance();
-    sharedPrefs.setString('lastBackupFileHash', newBackupHash);
+    await sharedPrefs.setString('lastBackupFileHash', newBackupHash);
   }
 
   Future<String> getBackupFileHash(io.File file) async {
@@ -242,55 +280,65 @@ class BackupRestoreManagerProvider {
     return DateTime.parse(date);
   }
 
-  Future<io.File> _downloadFromDrive(String backupId) async {
-    final drive = await _getDrive();
-
-    final fileMetadata = await drive.files.get(backupId) as gapis.File;
-    final targetName = fileMetadata.name ?? 'backup-$backupId.json';
-
-    final file =
-        (await drive.files.get(
-              backupId,
-              downloadOptions: gapis.DownloadOptions.fullMedia,
-            ))
-            as gapis.Media;
-
-    final tempDir = await getTemporaryDirectory();
-    final downloadedFile = io.File('${tempDir.path}/$targetName');
-
-    if (downloadedFile.existsSync()) {
-      downloadedFile.deleteSync();
+  String _sanitizeBackupFilename(String backupId, String? rawName) {
+    final safeId = backupId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    if (rawName != null && rawName.isNotEmpty) {
+      final base = p.basename(rawName);
+      if (base.isNotEmpty && base != '.' && base != '..' && !base.contains('/') && !base.contains('\\')) {
+        return base;
+      }
     }
-
-    downloadedFile.createSync();
-
-    final sink = downloadedFile.openWrite();
-    await sink.addStream(file.stream);
-    await sink.flush();
-    await sink.close();
-    return downloadedFile;
+    return 'backup-$safeId.json';
   }
 
-  Future<gapis.File> _uploadToDrive(
-    io.File ioFile,
-    gapis.DriveApi drive,
-  ) async {
+  Future<io.File> _downloadFromDrive(String backupId) async {
+    return _withDrive((drive) async {
+      final fileMetadata = await drive.files.get(backupId) as gapis.File;
+      final targetName = _sanitizeBackupFilename(backupId, fileMetadata.name);
+
+      final file = (await drive.files.get(backupId, downloadOptions: gapis.DownloadOptions.fullMedia)) as gapis.Media;
+
+      final tempDir = await getTemporaryDirectory();
+      final downloadedFile = io.File(p.join(tempDir.path, targetName));
+      if (!p.isWithin(p.normalize(tempDir.path), p.normalize(downloadedFile.path))) {
+        throw StateError('Invalid backup filename');
+      }
+
+      if (downloadedFile.existsSync()) {
+        await downloadedFile.delete();
+      }
+
+      await downloadedFile.create(recursive: true);
+
+      final sink = downloadedFile.openWrite();
+      var failed = false;
+      try {
+        await sink.addStream(file.stream);
+        await sink.flush();
+      } catch (_) {
+        failed = true;
+        rethrow;
+      } finally {
+        await sink.close();
+        if (failed && downloadedFile.existsSync()) {
+          try {
+            await downloadedFile.delete();
+          } catch (_) {}
+        }
+      }
+      return downloadedFile;
+    });
+  }
+
+  Future<gapis.File> _uploadToDrive(io.File ioFile, gapis.DriveApi drive) async {
     final file = gapis.File()
-      ..name = ioFile.path.split('/').last
+      ..name = p.basename(ioFile.path)
       ..copyRequiresWriterPermission = true
-      ..createdTime = DateTime.now()
+      ..createdTime = DateTime.now().toUtc()
       ..parents = ['appDataFolder'];
 
-    final media = gapis.Media(
-      ioFile.openRead(),
-      ioFile.lengthSync(),
-      contentType: 'application/json',
-    );
-    final uploadedFile = await drive.files.create(
-      file,
-      uploadMedia: media,
-      enforceSingleParent: true,
-    );
+    final media = gapis.Media(ioFile.openRead(), await ioFile.length(), contentType: 'application/json');
+    final uploadedFile = await drive.files.create(file, uploadMedia: media, enforceSingleParent: true);
 
     return uploadedFile;
   }
@@ -306,18 +354,12 @@ class BackupRestoreManagerProvider {
     if (backupFiles == null || backupFiles.isEmpty) {
       return;
     }
-    for (int i = 0; i < backupFiles.length; i++) {
-      // Don't delete the latest 5 backups
-      if (i >= 5) {
-        drive.files.delete(backupFiles[i].id!);
+    for (int i = 5; i < backupFiles.length; i++) {
+      final id = backupFiles[i].id;
+      if (id != null && id.isNotEmpty) {
+        await drive.files.delete(id);
       }
     }
-  }
-
-  Future<gapis.DriveApi> _getDrive() async {
-    final accessToken = await ref.read(tokenManagerProvider).getAccessToken();
-
-    return gapis.DriveApi(GoogleAuthClient(accessToken));
   }
 
   Future<Map<String, dynamic>> _getAllSharedPrefs() async {
@@ -325,8 +367,7 @@ class BackupRestoreManagerProvider {
     final keys = sharedPrefs.getKeys();
     final prefs = <String, dynamic>{};
     for (final key in keys) {
-      // To avoid saving the last backup file hash in the backup file
-      if (["lastBackupFileHash", "lastBackup"].contains(key)) continue;
+      if (_excludedPrefKeys.contains(key)) continue;
       prefs[key] = sharedPrefs.get(key);
     }
     return prefs;
@@ -336,19 +377,23 @@ class BackupRestoreManagerProvider {
     if (prefs == null) return;
     final sharedPrefs = await SharedPreferences.getInstance();
     for (final key in prefs.keys) {
+      if (_excludedPrefKeys.contains(key)) continue;
       final value = prefs[key];
       if (value == null) continue;
-      final _ = switch (value) {
-        int() => sharedPrefs.setInt(key, value),
-        double() => sharedPrefs.setDouble(key, value),
-        String() => sharedPrefs.setString(key, value),
-        bool() => sharedPrefs.setBool(key, value),
-        List() => sharedPrefs.setStringList(
-          key,
-          value.map((e) => e.toString()).toList(),
-        ),
-        _ => null,
-      };
+      switch (value) {
+        case int():
+          await sharedPrefs.setInt(key, value);
+        case double():
+          await sharedPrefs.setDouble(key, value);
+        case String():
+          await sharedPrefs.setString(key, value);
+        case bool():
+          await sharedPrefs.setBool(key, value);
+        case List():
+          await sharedPrefs.setStringList(key, value.map((e) => e.toString()).toList());
+        default:
+          break;
+      }
     }
   }
 }
@@ -361,16 +406,13 @@ class GoogleAuthClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) {
-    request.headers.addAll({
-      'Authorization': 'Bearer $accessToken',
-      'X-Goog-AuthUser': '0',
-    });
+    request.headers.addAll({'Authorization': 'Bearer $accessToken', 'X-Goog-AuthUser': '0'});
     return _client.send(request);
   }
-}
 
-class BackupRestoreException implements Exception {
-  final String message;
-
-  BackupRestoreException(this.message);
+  @override
+  void close() {
+    _client.close();
+    super.close();
+  }
 }
