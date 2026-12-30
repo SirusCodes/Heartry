@@ -4,6 +4,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "../db/client";
 import { devices, sessions, users } from "../db/schema";
 import { requireAuth } from "../middleware/auth";
+import { syncUserRateLimit } from "../middleware/rate-limit";
 import type { AppEnv } from "../types";
 
 const deviceIdParamSchema = z.string().uuid();
@@ -16,9 +17,7 @@ const backupSettingsSchema = z.object({
 
 export const deviceRoutes = new Hono<AppEnv>();
 
-deviceRoutes.use("*", requireAuth);
-
-deviceRoutes.get("/devices", async (c) => {
+deviceRoutes.get("/devices", requireAuth, syncUserRateLimit, async (c) => {
 	const db = createDb(c.env.DB);
 	const userId = c.get("userId");
 
@@ -47,7 +46,7 @@ deviceRoutes.get("/devices", async (c) => {
 	});
 });
 
-deviceRoutes.delete("/devices/:deviceId", async (c) => {
+deviceRoutes.delete("/devices/:deviceId", requireAuth, syncUserRateLimit, async (c) => {
 	const parsedId = deviceIdParamSchema.safeParse(c.req.param("deviceId"));
 	if (!parsedId.success) {
 		return c.json({ error: "INVALID_DEVICE_ID", message: "deviceId must be a valid UUID" }, 400);
@@ -86,7 +85,7 @@ deviceRoutes.delete("/devices/:deviceId", async (c) => {
 	return c.json({ ok: true });
 });
 
-deviceRoutes.patch("/backup-settings", async (c) => {
+deviceRoutes.patch("/backup-settings", requireAuth, syncUserRateLimit, async (c) => {
 	const parsed = backupSettingsSchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) {
 		return c.json({ error: "INVALID_REQUEST", message: "Invalid backup settings payload" }, 400);

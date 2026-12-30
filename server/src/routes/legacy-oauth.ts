@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../types";
+import { authIpRateLimit } from "../middleware/rate-limit";
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const OAUTH_TIMEOUT_MS = 10_000;
@@ -64,7 +65,7 @@ async function proxyGoogleTokenRequest(params: Record<string, string>): Promise<
 
 export const legacyOAuthRoutes = new Hono<AppEnv>();
 
-legacyOAuthRoutes.post("/oauth", async (c) => {
+legacyOAuthRoutes.post("/oauth", authIpRateLimit, async (c) => {
 	const parsed = oauthRequestSchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) {
 		return c.json({ error: "INVALID_REQUEST", message: "Missing or invalid authorization code" }, 400);
@@ -79,7 +80,7 @@ legacyOAuthRoutes.post("/oauth", async (c) => {
 	});
 });
 
-legacyOAuthRoutes.post("/refresh_token", async (c) => {
+legacyOAuthRoutes.post("/refresh_token", authIpRateLimit, async (c) => {
 	const parsed = refreshTokenRequestSchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) {
 		return c.json({ error: "INVALID_REQUEST", message: "Missing or invalid refresh_token" }, 400);

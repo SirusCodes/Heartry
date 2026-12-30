@@ -2,6 +2,7 @@ import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { sha256Hex } from "../src/lib/crypto";
+import { MAX_USER_STORAGE_BYTES } from "../src/routes/assets";
 import { createTestEnv, resetDatabase } from "./setup";
 
 vi.mock("../src/lib/auth-providers", async (importOriginal) => {
@@ -111,5 +112,51 @@ describe("R2 Assets API", () => {
 			headers: { Authorization: `Bearer ${bob.accessToken}` },
 		});
 		expect(getBob.status).toBe(404);
+	});
+
+	it("enforces per-user R2 storage quota while allowing deduplicated re-uploads", async () => {
+		const alice = await login("alice", "11111111-1111-4111-8111-111111111111");
+		const existingBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 7, 8, 9]);
+		const existingHash = await sha256Hex(existingBytes);
+
+		const initialPut = await api(`/api/v1/assets/${existingHash}`, {
+			method: "PUT",
+			headers: {
+				Authorization: `Bearer ${alice.accessToken}`,
+				"Content-Type": "image/png",
+			},
+			body: existingBytes,
+		});
+		expect(initialPut.status).toBe(200);
+
+		// Simulate Alice already occupying the full quota
+		await testEnv.DB.prepare("UPDATE assets SET size_bytes = ? WHERE asset_id = ?")
+			.bind(MAX_USER_STORAGE_BYTES, existingHash)
+			.run();
+
+		// Deduplicated re-upload still succeeds
+		const dedupPut = await api(`/api/v1/assets/${existingHash}`, {
+			method: "PUT",
+			headers: {
+				Authorization: `Bearer ${alice.accessToken}`,
+				"Content-Type": "image/png",
+			},
+			body: existingBytes,
+		});
+		expect(dedupPut.status).toBe(200);
+
+		// Uploading a new asset exceeds the quota
+		const newBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 9, 9, 9]);
+		const newHash = await sha256Hex(newBytes);
+		const overQuotaPut = await api(`/api/v1/assets/${newHash}`, {
+			method: "PUT",
+			headers: {
+				Authorization: `Bearer ${alice.accessToken}`,
+				"Content-Type": "image/png",
+			},
+			body: newBytes,
+		});
+		expect(overQuotaPut.status).toBe(413);
+		expect(((await overQuotaPut.json()) as { error: string }).error).toBe("STORAGE_QUOTA_EXCEEDED");
 	});
 });

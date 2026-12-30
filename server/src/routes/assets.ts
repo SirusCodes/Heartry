@@ -1,14 +1,16 @@
 import { Hono } from "hono";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "../db/client";
 import { assets } from "../db/schema";
 import { BodyTooLargeError, readBodyWithLimit } from "../lib/body-limit";
 import { sha256Hex } from "../lib/crypto";
 import { ASSET_ID_RE } from "../lib/template-json";
 import { requireAuth } from "../middleware/auth";
+import { assetUploadUserRateLimit, syncUserRateLimit } from "../middleware/rate-limit";
 import type { AppEnv } from "../types";
 
 const MAX_ASSET_BYTES = 5 * 1024 * 1024; // 5 MiB
+export const MAX_USER_STORAGE_BYTES = 500 * 1024 * 1024; // 500 MiB per user
 const ALLOWED_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const ALLOWED_KINDS = new Set(["profile", "template_bg"]);
 const ASSET_SECURITY_HEADERS: Record<string, string> = {
@@ -58,9 +60,9 @@ function etagMatches(ifNoneMatch: string | undefined, etag: string): boolean {
 
 export const assetRoutes = new Hono<AppEnv>();
 
-assetRoutes.use("*", requireAuth);
+assetRoutes.use("*", requireAuth, syncUserRateLimit);
 
-assetRoutes.put("/:assetId", async (c) => {
+assetRoutes.put("/:assetId", assetUploadUserRateLimit, async (c) => {
 	const assetId = c.req.param("assetId");
 	if (!ASSET_ID_RE.test(assetId)) {
 		return c.json({ error: "INVALID_ASSET_ID", message: "assetId must be a 64-char lowercase SHA-256 hex string" }, 400);
@@ -111,25 +113,42 @@ assetRoutes.put("/:assetId", async (c) => {
 		.where(and(eq(assets.userId, userId), eq(assets.assetId, assetId)))
 		.get();
 
-	if (existing) {
-		if (existing.deletedAt !== null) {
-			await c.env.ASSETS_BUCKET.put(r2Key, bytes, {
-				httpMetadata: { contentType },
-			});
-			await db
-				.update(assets)
-				.set({
-					deletedAt: null,
-					referencedAt: null,
-					contentType,
-					sizeBytes: bytes.byteLength,
-					kind,
-					createdAt: now,
-				})
-				.where(and(eq(assets.userId, userId), eq(assets.assetId, assetId)));
-			return c.json({ assetId, sizeBytes: bytes.byteLength, deduplicated: true });
-		}
+	if (existing && existing.deletedAt === null) {
 		return c.json({ assetId, sizeBytes: existing.sizeBytes, deduplicated: true });
+	}
+
+	const usageRow = await db
+		.select({ totalBytes: sql<number>`COALESCE(SUM(${assets.sizeBytes}), 0)` })
+		.from(assets)
+		.where(and(eq(assets.userId, userId), isNull(assets.deletedAt)))
+		.get();
+	const usedBytes = Number(usageRow?.totalBytes ?? 0);
+	if (usedBytes + bytes.byteLength > MAX_USER_STORAGE_BYTES) {
+		return c.json(
+			{
+				error: "STORAGE_QUOTA_EXCEEDED",
+				message: `Cloud storage quota (${MAX_USER_STORAGE_BYTES / (1024 * 1024)} MiB) exceeded`,
+			},
+			413,
+		);
+	}
+
+	if (existing) {
+		await c.env.ASSETS_BUCKET.put(r2Key, bytes, {
+			httpMetadata: { contentType },
+		});
+		await db
+			.update(assets)
+			.set({
+				deletedAt: null,
+				referencedAt: null,
+				contentType,
+				sizeBytes: bytes.byteLength,
+				kind,
+				createdAt: now,
+			})
+			.where(and(eq(assets.userId, userId), eq(assets.assetId, assetId)));
+		return c.json({ assetId, sizeBytes: bytes.byteLength, deduplicated: true });
 	}
 
 	await c.env.ASSETS_BUCKET.put(r2Key, bytes, {

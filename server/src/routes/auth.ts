@@ -7,6 +7,7 @@ import { InvalidIdentityTokenError, UnsupportedProviderError, verifyProviderIden
 import { generateOpaqueToken, sha256Hex } from "../lib/crypto";
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS, signAccessToken } from "../lib/jwt";
 import { requireAuth } from "../middleware/auth";
+import { authIpRateLimit, syncUserRateLimit } from "../middleware/rate-limit";
 import type { AppEnv } from "../types";
 
 const providerQuerySchema = z.enum(["google"]);
@@ -36,7 +37,7 @@ function isUniqueConstraintError(err: unknown): boolean {
 
 export const authRoutes = new Hono<AppEnv>();
 
-authRoutes.post("/login", async (c) => {
+authRoutes.post("/login", authIpRateLimit, async (c) => {
 	const providerParam = providerQuerySchema.safeParse(c.req.query("provider"));
 	if (!providerParam.success) {
 		return c.json({ error: "UNSUPPORTED_PROVIDER", message: "Invalid or missing provider query parameter" }, 400);
@@ -193,7 +194,7 @@ authRoutes.post("/login", async (c) => {
 	});
 });
 
-authRoutes.post("/refresh", async (c) => {
+authRoutes.post("/refresh", authIpRateLimit, async (c) => {
 	const parsed = refreshBodySchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) {
 		return c.json({ error: "INVALID_REQUEST", message: "Missing refreshToken" }, 400);
@@ -254,7 +255,7 @@ authRoutes.post("/refresh", async (c) => {
 	});
 });
 
-authRoutes.post("/logout", requireAuth, async (c) => {
+authRoutes.post("/logout", requireAuth, syncUserRateLimit, async (c) => {
 	const db = createDb(c.env.DB);
 	const sessionId = c.get("sessionId");
 	const now = Date.now();
@@ -262,7 +263,7 @@ authRoutes.post("/logout", requireAuth, async (c) => {
 	return c.json({ ok: true });
 });
 
-authRoutes.get("/me", requireAuth, async (c) => {
+authRoutes.get("/me", requireAuth, syncUserRateLimit, async (c) => {
 	const db = createDb(c.env.DB);
 	const userId = c.get("userId");
 	const deviceId = c.get("deviceId");
@@ -305,7 +306,7 @@ authRoutes.get("/me", requireAuth, async (c) => {
 	});
 });
 
-authRoutes.get("/accounts", requireAuth, async (c) => {
+authRoutes.get("/accounts", requireAuth, syncUserRateLimit, async (c) => {
 	const db = createDb(c.env.DB);
 	const userId = c.get("userId");
 	const accounts = await db
@@ -322,7 +323,7 @@ authRoutes.get("/accounts", requireAuth, async (c) => {
 });
 
 // TODO: Reconsider having linking
-authRoutes.post("/link", requireAuth, async (c) => {
+authRoutes.post("/link", requireAuth, syncUserRateLimit, async (c) => {
 	const providerParam = providerQuerySchema.safeParse(c.req.query("provider"));
 	if (!providerParam.success) {
 		return c.json({ error: "UNSUPPORTED_PROVIDER", message: "Invalid or missing provider query parameter" }, 400);
@@ -434,7 +435,7 @@ authRoutes.post("/link", requireAuth, async (c) => {
 	);
 });
 
-authRoutes.delete("/accounts/:accountId", requireAuth, async (c) => {
+authRoutes.delete("/accounts/:accountId", requireAuth, syncUserRateLimit, async (c) => {
 	const db = createDb(c.env.DB);
 	const userId = c.get("userId");
 	const accountId = c.req.param("accountId");

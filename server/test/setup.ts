@@ -36,9 +36,16 @@ export async function resetDatabase(d1: D1Database): Promise<void> {
 	]);
 }
 
+const allowAllRateLimiter: RateLimit = {
+	limit: async () => ({ success: true }),
+};
+
 export function createTestEnv(baseEnv: Record<string, unknown>): AppBindings {
 	return {
 		...(baseEnv as unknown as AppBindings),
+		AUTH_RATE_LIMITER: allowAllRateLimiter,
+		SYNC_RATE_LIMITER: allowAllRateLimiter,
+		ASSET_UPLOAD_RATE_LIMITER: allowAllRateLimiter,
 		GOOGLE_CLIENT_ID: "test-google-client-id",
 		GOOGLE_CLIENT_SECRET: "test-google-secret",
 		GOOGLE_ALLOWED_CLIENT_IDS: "test-android-client-id",

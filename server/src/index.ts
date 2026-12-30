@@ -18,7 +18,7 @@ app.use(
 		origin: "*",
 		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		allowHeaders: ["Authorization", "Content-Type", "X-Asset-Kind", "If-None-Match"],
-		exposeHeaders: ["ETag", "Content-Type", "Cache-Control"],
+		exposeHeaders: ["ETag", "Content-Type", "Cache-Control", "Retry-After"],
 		maxAge: 86400,
 	}),
 );

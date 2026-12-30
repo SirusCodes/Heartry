@@ -8,6 +8,7 @@ import { BodyTooLargeError, readBodyWithLimit } from "../lib/body-limit";
 import { canonicalPoemHashInput, canonicalPrefsHashInput, canonicalTemplateHashInput, sha256Hex } from "../lib/crypto";
 import { TemplateJsonDepthError, extractAssetIdsFromTemplateTree, hasLargeInlineBase64 } from "../lib/template-json";
 import { requireAuth } from "../middleware/auth";
+import { syncUserRateLimit } from "../middleware/rate-limit";
 import { notifyUserDevices } from "../services/notify";
 import type { AppEnv } from "../types";
 
@@ -686,7 +687,7 @@ function computeNextCursor(
 
 export const syncRoutes = new Hono<AppEnv>();
 
-syncRoutes.use("*", requireAuth);
+syncRoutes.use("*", requireAuth, syncUserRateLimit);
 
 syncRoutes.post("/push", async (c) => {
 	const parsed = await parsePushRequest(c.req.raw);

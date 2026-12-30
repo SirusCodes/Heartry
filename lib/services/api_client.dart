@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -15,6 +17,19 @@ class ApiException implements Exception {
 
   @override
   String toString() => 'ApiException($statusCode, $code): $message';
+}
+
+class RateLimitException extends ApiException {
+  const RateLimitException({
+    required super.message,
+    required this.retryAfter,
+    super.code = 'RATE_LIMITED',
+  }) : super(statusCode: 429);
+
+  final Duration retryAfter;
+
+  @override
+  String toString() => 'RateLimitException(429, $code, retryAfter: ${retryAfter.inSeconds}s): $message';
 }
 
 abstract interface class TokenStore {
@@ -53,8 +68,21 @@ class ApiClient {
     this.accessExpiresAtKey = defaultAccessExpiresAtKey,
     this.defaultTimeout = const Duration(seconds: 20),
     this.defaultHeaders = const {},
+    this.maxRateLimitWait = const Duration(seconds: 60),
+    this.maxRateLimitRetries = 1,
+    this.defaultRetryAfter = const Duration(seconds: 60),
+    this.rateLimitReleaseSpacing = const Duration(milliseconds: 500),
+    this.rateLimitMaxJitter = const Duration(milliseconds: 500),
+    Future<void> Function(Duration duration)? delay,
+    DateTime Function()? clock,
+    Random? random,
   }) : _httpClient = httpClient ?? http.Client(),
-       _tokenStore = tokenStore ?? const SecureTokenStore();
+       _tokenStore = tokenStore ?? const SecureTokenStore(),
+       _delay = delay ?? Future<void>.delayed,
+       _clock = clock ?? _utcNow,
+       _random = random ?? Random();
+
+  static DateTime _utcNow() => DateTime.now().toUtc();
 
   static const String defaultAccessTokenKey = 'heartryAccessToken';
   static const String defaultRefreshTokenKey = 'heartryRefreshToken';
@@ -69,10 +97,20 @@ class ApiClient {
   final String accessExpiresAtKey;
   final Duration defaultTimeout;
   final Map<String, String> defaultHeaders;
+  final Duration maxRateLimitWait;
+  final int maxRateLimitRetries;
+  final Duration defaultRetryAfter;
+  final Duration rateLimitReleaseSpacing;
+  final Duration rateLimitMaxJitter;
+  final Future<void> Function(Duration duration) _delay;
+  final DateTime Function() _clock;
+  final Random _random;
 
   Completer<void>? _refreshLock;
   String? _refreshingFailedToken;
   int _sessionGeneration = 0;
+  DateTime? _rateLimitedUntil;
+  DateTime? _nextCooldownRelease;
 
   TokenStore get tokenStore => _tokenStore;
 
@@ -234,10 +272,13 @@ class ApiClient {
     Map<String, String>? headers,
     Object? body,
     Duration? timeout,
-  }) {
+    int rateLimitRetryCount = 0,
+  }) async {
+    await _waitForRateLimitCooldown();
+
     final mergedHeaders = <String, String>{...defaultHeaders, ...?headers};
     final effectiveTimeout = timeout ?? defaultTimeout;
-    final response = switch (method.toUpperCase()) {
+    final pendingResponse = switch (method.toUpperCase()) {
       'GET' => _httpClient.get(uri, headers: mergedHeaders),
       'POST' => _httpClient.post(uri, headers: mergedHeaders, body: body),
       'PUT' => _httpClient.put(uri, headers: mergedHeaders, body: body),
@@ -245,7 +286,119 @@ class ApiClient {
       'DELETE' => _httpClient.delete(uri, headers: mergedHeaders, body: body),
       _ => throw UnsupportedError('Unsupported HTTP method: $method'),
     };
-    return response.timeout(effectiveTimeout);
+    final response = await pendingResponse.timeout(effectiveTimeout);
+
+    if (response.statusCode == 429) {
+      final retryAfter = _parseRetryAfter(response);
+      final willRetry = rateLimitRetryCount < maxRateLimitRetries && retryAfter <= maxRateLimitWait;
+      final retrySlot = _recordRateLimitCooldown(retryAfter, reserveSlot: willRetry);
+      if (willRetry && retrySlot != null) {
+        final waitDuration = retrySlot.difference(_clock());
+        if (waitDuration > Duration.zero) {
+          await _delay(waitDuration);
+        }
+        return _dispatch(
+          method,
+          uri,
+          headers: headers,
+          body: body,
+          timeout: timeout,
+          rateLimitRetryCount: rateLimitRetryCount + 1,
+        );
+      }
+    }
+
+    return response;
+  }
+
+  Future<void> _waitForRateLimitCooldown() async {
+    while (true) {
+      final now = _clock();
+      final until = _rateLimitedUntil;
+      if (until == null || !until.isAfter(now)) {
+        _rateLimitedUntil = null;
+        if (_nextCooldownRelease != null && !_nextCooldownRelease!.isAfter(now)) {
+          _nextCooldownRelease = null;
+        }
+        return;
+      }
+
+      final baseRemaining = until.difference(now);
+      if (baseRemaining > maxRateLimitWait) {
+        throw RateLimitException(
+          message: 'Rate limited. Please try again in ${baseRemaining.inSeconds} seconds.',
+          retryAfter: baseRemaining,
+        );
+      }
+
+      // Stagger concurrent waiters so they don't all fire at the exact same instant.
+      final slot = _claimNextReleaseSlot(until);
+      final waitDuration = slot.difference(now);
+      if (waitDuration > Duration.zero) {
+        await _delay(waitDuration);
+      }
+
+      // Loop once more in case another request received a newer 429 while we waited.
+      if (_rateLimitedUntil == null || !_rateLimitedUntil!.isAfter(_clock())) {
+        return;
+      }
+    }
+  }
+
+  DateTime _claimNextReleaseSlot(DateTime baseUntil) {
+    final currentRelease = _nextCooldownRelease;
+    final slot = (currentRelease != null && currentRelease.isAfter(baseUntil)) ? currentRelease : baseUntil;
+    _nextCooldownRelease = slot.add(rateLimitReleaseSpacing).add(_nextJitter());
+    return slot;
+  }
+
+  DateTime? _recordRateLimitCooldown(Duration retryAfter, {required bool reserveSlot}) {
+    final candidate = _clock().add(retryAfter);
+    final currentUntil = _rateLimitedUntil;
+    if (currentUntil == null || candidate.isAfter(currentUntil)) {
+      _rateLimitedUntil = candidate;
+    }
+    return reserveSlot ? _claimNextReleaseSlot(_rateLimitedUntil!) : null;
+  }
+
+  Duration _nextJitter() {
+    final maxMs = rateLimitMaxJitter.inMilliseconds;
+    if (maxMs <= 0) return Duration.zero;
+    return Duration(milliseconds: _random.nextInt(maxMs + 1));
+  }
+
+  Duration _parseRetryAfter(http.Response response) {
+    String? headerValue;
+    for (final entry in response.headers.entries) {
+      if (entry.key.toLowerCase() == 'retry-after') {
+        headerValue = entry.value.trim();
+        break;
+      }
+    }
+    if (headerValue != null && headerValue.isNotEmpty) {
+      final seconds = int.tryParse(headerValue);
+      if (seconds != null) {
+        return Duration(seconds: seconds < 1 ? 1 : seconds);
+      }
+      try {
+        final date = HttpDate.parse(headerValue).toUtc();
+        final diff = date.difference(_clock());
+        return diff < const Duration(seconds: 1) ? const Duration(seconds: 1) : diff;
+      } catch (_) {}
+    }
+
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final retryAfterVal = decoded['retryAfter'];
+        if (retryAfterVal is num) {
+          final seconds = retryAfterVal.ceil();
+          return Duration(seconds: seconds < 1 ? 1 : seconds);
+        }
+      }
+    } catch (_) {}
+
+    return defaultRetryAfter;
   }
 
   Future<http.Response> _sendAuthenticated(
@@ -390,16 +543,25 @@ class ApiClient {
   }
 
   ApiException toApiException(http.Response response) {
+    final retryAfter = response.statusCode == 429 ? _parseRetryAfter(response) : null;
     try {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
-        return ApiException(
-          statusCode: response.statusCode,
-          code: (decoded['error'] as String?) ?? 'UNKNOWN_ERROR',
-          message: (decoded['message'] as String?) ?? sanitizeErrorBody(response.body, response.statusCode),
-        );
+        final code = (decoded['error'] as String?) ?? 'UNKNOWN_ERROR';
+        final message = (decoded['message'] as String?) ?? sanitizeErrorBody(response.body, response.statusCode);
+        if (response.statusCode == 429 && retryAfter != null) {
+          return RateLimitException(code: code, message: message, retryAfter: retryAfter);
+        }
+        return ApiException(statusCode: response.statusCode, code: code, message: message);
       }
     } catch (_) {}
+    if (response.statusCode == 429 && retryAfter != null) {
+      return RateLimitException(
+        code: 'RATE_LIMITED',
+        message: sanitizeErrorBody(response.body, response.statusCode),
+        retryAfter: retryAfter,
+      );
+    }
     return ApiException(
       statusCode: response.statusCode,
       code: 'HTTP_${response.statusCode}',
