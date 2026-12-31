@@ -22,9 +22,9 @@ void initGetIt() {
     deviceService: deviceService,
     database: db,
   );
+  locator.registerSingleton<Database>(db);
   final syncEngine = SyncEngine(syncService: syncService, apiClient: apiClient);
 
-  locator.registerSingleton<Database>(db);
   locator.registerSingleton<TokenManager>(tokenManager);
   locator.registerSingleton<ApiClient>(apiClient);
   locator.registerSingleton<DeviceService>(deviceService);

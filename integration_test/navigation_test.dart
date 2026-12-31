@@ -12,10 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<void> setupTestDatabase() async {
   SharedPreferences.setMockInitialValues({'hasCompletedOnboarding': false});
 
-  if (locator.isRegistered<Database>()) {
-    await locator<Database>().close();
-  }
-  await locator.reset();
+  initGetIt();
+  await locator<Database>().close();
+  await locator.unregister<Database>();
   locator.registerSingleton<Database>(Database(NativeDatabase.memory()));
 }
 

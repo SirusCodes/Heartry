@@ -39,16 +39,19 @@ class _FakeAuthCubit extends MockCubit<AuthState> implements AuthCubit {
     this.updateBackupSettingsResult = true,
     this.updateBackupSettingsCompleter,
     this.initialSettings = const SyncBackupSettings(cloudSyncEnabled: false, driveBackupEnabled: false),
+    AuthState? initialAuthState,
   }) {
     whenListen(
       this,
       const Stream<AuthState>.empty(),
-      initialState: const AuthAuthenticated(
-        user: SyncUser(id: 'u1', primaryEmail: 'alice@example.com', displayName: 'Alice'),
-        accounts: [],
-        devices: [],
-        currentDeviceId: 'd1',
-      ),
+      initialState:
+          initialAuthState ??
+          const AuthAuthenticated(
+            user: SyncUser(id: 'u1', primaryEmail: 'alice@example.com', displayName: 'Alice'),
+            accounts: [],
+            devices: [],
+            currentDeviceId: 'd1',
+          ),
     );
   }
 
@@ -61,6 +64,12 @@ class _FakeAuthCubit extends MockCubit<AuthState> implements AuthCubit {
   bool? lastDriveBackupEnabled;
   int updateBackupSettingsCalls = 0;
   int drivePermissionCalls = 0;
+  int signInCalls = 0;
+
+  @override
+  Future<void> signIn({String provider = 'google'}) async {
+    signInCalls++;
+  }
 
   Future<GoogleSignInAccount?> requestDrivePermission() async {
     drivePermissionCalls++;
@@ -112,10 +121,16 @@ class _FakeConfig extends Config {
   bool completedOnboarding = false;
   bool autoBackupEnabled = false;
   String? email;
+  String? savedName;
 
   @override
   Future<ConfigModel> build() async =>
       const ConfigModel(name: 'Alice', backupEmail: null, isAutoBackupEnabled: false, hasCompletedOnboarding: false);
+
+  @override
+  set name(String? value) {
+    savedName = value;
+  }
 
   @override
   set hasCompletedOnboarding(bool value) {
@@ -639,5 +654,64 @@ void main() {
     completer.complete();
     await tester.pumpAndSettle();
     expect(find.text('POEMS_SCREEN'), findsOneWidget);
+  });
+
+  testWidgets('unauthenticated onboarding shows sync toggles and Continue with Google invokes signIn', (tester) async {
+    final auth = _FakeAuthCubit(initialAuthState: const AuthUnauthenticated());
+    final engine = _FakeSyncEngineCubit();
+    final config = _FakeConfig();
+
+    await tester.pumpWidget(
+      _buildTestApp(isOnboarding: true, authCubit: auth, engineCubit: engine, configNotifier: config),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Heartry Cloud Sync'), findsOneWidget);
+    expect(find.text('Google Drive Backup'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.textContaining('Privacy Statement', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restore from Google Drive?'), findsOneWidget);
+    await tester.tap(find.text('Continue without Drive'));
+    await tester.pump();
+
+    expect(auth.signInCalls, 1);
+  });
+
+  testWidgets('unauthenticated onboarding Skip warns about Drive restore then opens name dialog', (tester) async {
+    final auth = _FakeAuthCubit(initialAuthState: const AuthUnauthenticated());
+    final engine = _FakeSyncEngineCubit();
+    final config = _FakeConfig();
+
+    await tester.pumpWidget(
+      _buildTestApp(isOnboarding: true, authCubit: auth, engineCubit: engine, configNotifier: config),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Skip for now'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restore from Google Drive?'), findsOneWidget);
+    await tester.tap(find.text('Skip without Drive'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('What should we call you?'), findsOneWidget);
+
+    // Empty name shows validation error
+    await tester.tap(find.text('Start Writing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your name'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), 'Maya');
+    await tester.tap(find.text('Start Writing'));
+    await tester.pumpAndSettle();
+
+    expect(config.savedName, 'Maya');
+    expect(config.completedOnboarding, isTrue);
+    expect(find.text('POEMS_SCREEN'), findsOneWidget);
+    expect(auth.updateBackupSettingsCalls, 0);
   });
 }

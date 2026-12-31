@@ -1,16 +1,21 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../cubits/auth/auth_cubit.dart';
+import '../../cubits/auth/auth_state.dart';
 import '../../cubits/backup_settings/backup_settings_cubit.dart';
 import '../../cubits/backup_settings/backup_settings_state.dart';
 import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../database/config.dart';
 import '../../providers/restore_manager_provider.dart';
 import '../../utils/app_logger.dart';
+import '../../utils/initial_data_setup.dart';
+import '../../utils/url_launcher_helper.dart';
 import '../../widgets/constrained_width_container.dart';
 import '../poems_screen/poems_screen.dart';
 import '../restore_screen/restore_backups_screen.dart';
@@ -78,6 +83,51 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     }
   }
 
+  Future<String?> _showNameDialog() {
+    return showDialog<String>(context: context, builder: (_) => const _NameEntryDialog());
+  }
+
+  Future<void> _completeOfflineOnboarding() async {
+    final name = await _showNameDialog();
+    if (!mounted || name == null) return;
+
+    try {
+      await InitialDataSetup.addDetailsInDB(name);
+    } catch (e, st) {
+      AppLogger.instance.error('Failed to add initial welcome poem', error: e, stackTrace: st);
+    }
+    if (!mounted) return;
+    final configNotifier = ref.read(configProvider.notifier);
+    configNotifier.name = name;
+    configNotifier.hasCompletedOnboarding = true;
+    context.go(PoemScreen.routePath);
+  }
+
+  Future<void> _onAuthStateChanged(AuthState authState) async {
+    if (!widget.isOnboarding) return;
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (authState is AuthError) {
+      showSyncSnackBar(messenger, authState.message);
+      return;
+    }
+
+    if (authState is AuthUnauthenticated) {
+      return;
+    }
+
+    if (authState is AuthAuthenticated) {
+      final configNotifier = ref.read(configProvider.notifier);
+      configNotifier.name = authState.user.displayName ?? 'User';
+
+      final backupSettingsCubit = context.read<BackupSettingsCubit>();
+      await backupSettingsCubit.refresh();
+      if (!mounted) return;
+
+      await _onContinue(skipDriveConfirm: true);
+    }
+  }
+
   Future<void> _onContinue({bool skipDriveConfirm = false, bool? cloudSyncOverride, bool? driveBackupOverride}) async {
     if (_isSubmitting) return;
 
@@ -89,6 +139,24 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       if (!mounted || choice == null) return;
       if (choice == _NoDriveChoice.enableDrive) {
         targetDriveBackup = true;
+      }
+    }
+
+    if (widget.isOnboarding) {
+      final authState = context.read<AuthCubit>().state;
+      final isAuthenticated = authState is AuthAuthenticated;
+
+      if (!isAuthenticated) {
+        if (!targetCloudSync && !targetDriveBackup) {
+          await _completeOfflineOnboarding();
+          return;
+        }
+        setState(() {
+          _enableCloudSync = targetCloudSync;
+          _enableDriveBackup = targetDriveBackup;
+        });
+        await context.read<AuthCubit>().signIn();
+        return;
       }
     }
 
@@ -182,6 +250,12 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       }
     }
 
+    final authState = context.read<AuthCubit>().state;
+    if (authState is! AuthAuthenticated) {
+      await _completeOfflineOnboarding();
+      return;
+    }
+
     final configNotifier = ref.read(configProvider.notifier);
     final syncEngineCubit = context.read<SyncEngineCubit>();
     unawaited(context.read<BackupSettingsCubit>().update(cloudSyncEnabled: false, driveBackupEnabled: false));
@@ -203,84 +277,127 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
 
-    return BlocListener<BackupSettingsCubit, BackupSettingsState>(
-      listener: (_, state) => unawaited(_onBackupSettingsStateChanged(state)),
-      child: Scaffold(
-        appBar: widget.isOnboarding
-            ? null
-            : AppBar(
-                leading: IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Close',
-                  onPressed: _isSubmitting ? null : _dismissNonOnboarding,
-                ),
-              ),
-        body: SafeArea(
-          child: ConstrainedWidthContainer(
-            maxWidth: 600,
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Icon(Icons.cloud_done_outlined, size: 64, color: colorScheme.primary),
-                          const SizedBox(height: 20),
-                          Text(
-                            'Set up Backup & Sync',
-                            style: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Choose how you would like to keep your poems safe. You can change these anytime in Settings.',
-                            style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 24),
-                          if (widget.isOnboarding) ...[const _DriveRestoreBanner(), const SizedBox(height: 16)],
-                          _SetupOptionCard(
-                            icon: Icons.cloud_sync_outlined,
-                            title: 'Heartry Cloud Sync',
-                            subtitle: 'Sync poems, templates, and settings across devices. No Google Drive permission needed.',
-                            selected: _enableCloudSync,
-                            enabled: !_isSubmitting,
-                            onChanged: (value) => setState(() => _enableCloudSync = value),
-                          ),
-                          const SizedBox(height: 12),
-                          _SetupOptionCard(
-                            icon: Icons.add_to_drive_outlined,
-                            title: 'Google Drive Backup',
-                            subtitle: widget.isOnboarding
-                                ? 'Back up snapshots and restore previous work from your Google Drive. Will ask for Google Drive permission.'
-                                : 'Back up snapshots to your Google Drive. Will ask for Google Drive permission.',
-                            selected: _enableDriveBackup,
-                            enabled: !_isSubmitting,
-                            onChanged: (value) => setState(() => _enableDriveBackup = value),
-                          ),
-                        ],
-                      ),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<BackupSettingsCubit, BackupSettingsState>(
+          listener: (_, state) => unawaited(_onBackupSettingsStateChanged(state)),
+        ),
+        BlocListener<AuthCubit, AuthState>(
+          listenWhen: (previous, current) => widget.isOnboarding && previous is AuthLoading && current is! AuthLoading,
+          listener: (_, state) => unawaited(_onAuthStateChanged(state)),
+        ),
+      ],
+      child: BlocBuilder<AuthCubit, AuthState>(
+        builder: (context, authState) {
+          final isAuthLoading = widget.isOnboarding && authState is AuthLoading;
+          final isUnauthenticated = widget.isOnboarding && authState is! AuthAuthenticated;
+          final isBusy = _isSubmitting || isAuthLoading;
+          final needsGoogleSignIn = isUnauthenticated && (_enableCloudSync || _enableDriveBackup);
+
+          return Scaffold(
+            appBar: widget.isOnboarding
+                ? null
+                : AppBar(
+                    leading: IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Close',
+                      onPressed: isBusy ? null : _dismissNonOnboarding,
                     ),
                   ),
+            body: SafeArea(
+              child: ConstrainedWidthContainer(
+                maxWidth: 600,
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Icon(Icons.cloud_done_outlined, size: 64, color: colorScheme.primary),
+                              const SizedBox(height: 20),
+                              Text(
+                                'Set up Backup & Sync',
+                                style: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Choose how you would like to keep your poems safe. You can change these anytime in Settings.',
+                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 24),
+                              if (widget.isOnboarding) ...[const _DriveRestoreBanner(), const SizedBox(height: 16)],
+                              _SetupOptionCard(
+                                icon: Icons.cloud_sync_outlined,
+                                title: 'Heartry Cloud Sync',
+                                subtitle: 'Sync poems, templates, and settings across devices. No Google Drive permission needed.',
+                                selected: _enableCloudSync,
+                                enabled: !isBusy,
+                                onChanged: (value) => setState(() => _enableCloudSync = value),
+                              ),
+                              const SizedBox(height: 12),
+                              _SetupOptionCard(
+                                icon: Icons.add_to_drive_outlined,
+                                title: 'Google Drive Backup',
+                                subtitle: widget.isOnboarding
+                                    ? 'Back up snapshots and restore previous work from your Google Drive. Will ask for Google Drive permission.'
+                                    : 'Back up snapshots to your Google Drive. Will ask for Google Drive permission.',
+                                selected: _enableDriveBackup,
+                                enabled: !isBusy,
+                                onChanged: (value) => setState(() => _enableDriveBackup = value),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (isUnauthenticated) ...[
+                      RichText(
+                        textAlign: TextAlign.center,
+                        text: TextSpan(
+                          style: textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                          children: [
+                            const TextSpan(text: 'By continuing you accept our '),
+                            TextSpan(
+                              text: 'Privacy Statement',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () {
+                                  context.safeLaunchURL(
+                                    'https://heartry.darshanrander.com/policy',
+                                    name: 'Privacy Statement',
+                                  );
+                                },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    FilledButton(
+                      onPressed: isBusy ? null : _onContinue,
+                      child: isBusy
+                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Text(needsGoogleSignIn ? 'Continue with Google' : 'Continue'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(onPressed: isBusy ? null : _onSkip, child: const Text('Skip for now')),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _isSubmitting ? null : _onContinue,
-                  child: _isSubmitting
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Continue'),
-                ),
-                const SizedBox(height: 8),
-                TextButton(onPressed: _isSubmitting ? null : _onSkip, child: const Text('Skip for now')),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -359,6 +476,77 @@ class _DriveRestoreBanner extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _NameEntryDialog extends StatefulWidget {
+  const _NameEntryDialog();
+
+  @override
+  State<_NameEntryDialog> createState() => _NameEntryDialogState();
+}
+
+class _NameEntryDialogState extends State<_NameEntryDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState?.validate() ?? false) {
+      Navigator.of(context).pop(_controller.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: const Icon(Icons.edit_outlined),
+      title: const Text('What should we call you?'),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'You can enable Cloud Sync or Google Drive Backup anytime in Settings.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  hintText: 'Your Name',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter your name';
+                  }
+                  return null;
+                },
+                onFieldSubmitted: (_) => _submit(),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(onPressed: _submit, child: const Text('Start Writing')),
+      ],
     );
   }
 }
