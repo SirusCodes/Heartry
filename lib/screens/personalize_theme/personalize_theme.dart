@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../providers/theme_provider.dart';
 import '../../utils/theme.dart';
 import '../../widgets/c_screen_title.dart';
@@ -16,15 +17,16 @@ class PersonalizeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     return Scaffold(
       body: SafeArea(
         child: ConstrainedWidthContainer(
           child: ListView(
-            children: const <Widget>[
-              CScreenTitle(title: "Personalize"),
-              _Body(),
+            children: <Widget>[
+              CScreenTitle(title: l10n.personalizeTitle),
+              const _Body(),
             ],
           ),
         ),
@@ -39,16 +41,17 @@ class _Body extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final themeDetail = ref.watch(themeProvider);
 
     return themeDetail.when(
       data: (currentTheme) => BaseInfoWidget(
-        title: "THEME",
+        title: l10n.personalizeThemeSectionTitle,
         children: [
           ListTile(
             leading: const CircleAvatar(child: Icon(Icons.palette)),
-            title: const Text("Theme"),
-            subtitle: Text(currentTheme.themeType.toString()),
+            title: Text(l10n.personalizeThemeTitle),
+            subtitle: Text(currentTheme.themeType.localizedLabel(l10n)),
             onTap: () async {
               final theme = ref.read(themeProvider.notifier);
               final selectedTheme = await _showThemeDialog(context, currentTheme.themeType);
@@ -57,7 +60,7 @@ class _Body extends ConsumerWidget {
           ),
           ListTile(
             leading: const CircleAvatar(child: Icon(Icons.format_color_fill_rounded)),
-            title: const Text("Accent Color"),
+            title: Text(l10n.personalizeAccentColorTitle),
             onTap: () => showColorPickerWithDynamic(
               context: context,
               currentColor: currentTheme.accentColor,
@@ -78,18 +81,19 @@ class _Body extends ConsumerWidget {
   }
 
   Future<ThemeType?> _showThemeDialog(BuildContext context, ThemeType selected) {
+    final l10n = context.l10n;
     return showDialog<ThemeType>(
       context: context,
       builder: (context) => RadioGroup<ThemeType>(
         groupValue: selected,
         onChanged: (theme) => _onThemeChanged(context, theme),
         child: SimpleDialog(
-          title: const Text("Select Theme"),
+          title: Text(l10n.personalizeSelectThemeTitle),
           children: [
-            RadioListTile<ThemeType>(title: const Text("System Default"), value: ThemeType.system),
-            RadioListTile<ThemeType>(title: const Text("Light"), value: ThemeType.light),
-            RadioListTile<ThemeType>(title: const Text("Dark"), value: ThemeType.dark),
-            RadioListTile<ThemeType>(title: const Text("Black"), value: ThemeType.black),
+            RadioListTile<ThemeType>(title: Text(l10n.themeSystemDefault), value: ThemeType.system),
+            RadioListTile<ThemeType>(title: Text(l10n.themeLight), value: ThemeType.light),
+            RadioListTile<ThemeType>(title: Text(l10n.themeDark), value: ThemeType.dark),
+            RadioListTile<ThemeType>(title: Text(l10n.themeBlack), value: ThemeType.black),
           ],
         ),
       ),

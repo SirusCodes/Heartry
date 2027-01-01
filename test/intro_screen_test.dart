@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:heartry/l10n/app_localizations.dart';
 import 'package:heartry/screens/intro_screen/intro_screen.dart';
 import 'package:heartry/utils/theme.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'helpers/l10n_test_wrapper.dart';
 
 Widget _buildIntroTestApp({ThemeData? theme}) {
   final router = GoRouter(
@@ -16,7 +19,12 @@ Widget _buildIntroTestApp({ThemeData? theme}) {
     ],
   );
 
-  return MaterialApp.router(theme: theme ?? getLightTheme(heartryLightColorScheme), routerConfig: router);
+  return MaterialApp.router(
+    theme: theme ?? getLightTheme(heartryLightColorScheme),
+    localizationsDelegates: testLocalizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    routerConfig: router,
+  );
 }
 
 void main() {

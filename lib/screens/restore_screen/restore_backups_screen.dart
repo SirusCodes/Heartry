@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../providers/restore_manager_provider.dart';
 import 'restore_preview_screen.dart';
 import 'restore_screen.dart';
@@ -14,16 +14,17 @@ class RestoreBackupsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final restoreState = ref.watch(restoreManagerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Select Backup")),
+      appBar: AppBar(title: Text(l10n.restoreSelectBackupTitle)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           child: switch (restoreState) {
             FoundBackupsRestoreState() => _RestoreBackupsListView(state: restoreState),
-            _ => const RestoreLoadingWidget(message: "Loading backups..."),
+            _ => const RestoreLoadingWidget(message: RestoreLoadingMessage.loadingBackups),
           },
         ),
       ),
@@ -38,6 +39,7 @@ class _RestoreBackupsListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
@@ -45,10 +47,10 @@ class _RestoreBackupsListView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("Available Backups", style: textTheme.headlineSmall),
+        Text(l10n.restoreAvailableBackups, style: textTheme.headlineSmall),
         const SizedBox(height: 4),
         Text(
-          "Select a backup to view its poems and restore.",
+          l10n.restoreAvailableBackupsSubtitle,
           style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
@@ -79,7 +81,7 @@ class _RestoreBackupsListView extends ConsumerWidget {
             Expanded(
               child: FilledButton(
                 onPressed: state.selectedBackupId != null ? () => _restore(ref, context) : null,
-                child: const Text('Preview & Restore'),
+                child: Text(l10n.restorePreviewAndRestore),
               ),
             ),
           ],
@@ -102,7 +104,8 @@ class _BackupOptionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final formattedDate = DateFormat.yMMMEd().add_jm().format(backup.$2);
+    final l10n = context.l10n;
+    final formattedDate = context.dateFormatYMMMEd(includeTime: true).format(backup.$2);
 
     return Card(
       elevation: isSelected ? 3 : 1,
@@ -115,7 +118,7 @@ class _BackupOptionCard extends ConsumerWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Radio<String>(value: backup.$1),
         title: Text(formattedDate, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text("Backup ID: ${backup.$1}"),
+        subtitle: Text(l10n.restoreBackupId(backup.$1)),
         onTap: () {
           ref.read(restoreManagerProvider.notifier).selectBackup(backup.$1);
         },

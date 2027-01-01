@@ -11,6 +11,7 @@ import '../../image_builder/templates/template.dart';
 import '../../image_builder/widgets/page_details.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../l10n/l10n_ext.dart';
 import 'custom_template_builder.dart';
 
 class CustomTemplateCreator extends StatefulWidget {
@@ -23,7 +24,8 @@ class CustomTemplateCreator extends StatefulWidget {
 }
 
 class _CustomTemplateCreatorState extends State<CustomTemplateCreator> {
-  final _nameController = TextEditingController(text: "My Custom Style");
+  final _nameController = TextEditingController();
+  bool _didInitName = false;
 
   LayerType _backgroundType = LayerType.solidBackground;
   String? _imageBase64;
@@ -33,6 +35,15 @@ class _CustomTemplateCreatorState extends State<CustomTemplateCreator> {
   double _outerPaddingV = 50.0;
   double _innerPaddingH = 16.0;
   double _innerPaddingV = 16.0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitName) {
+      _didInitName = true;
+      _nameController.text = context.l10n.imageDefaultTemplateName;
+    }
+  }
 
   @override
   void dispose() {
@@ -56,21 +67,18 @@ class _CustomTemplateCreatorState extends State<CustomTemplateCreator> {
   }
 
   Future<void> _saveTemplate() async {
+    final l10n = context.l10n;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please enter a template name")));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.imageTemplateNameRequired)));
       return;
     }
 
     final saveController = ImageController(
       context: context,
-      title: 'Heartry Preview',
-      author: 'Poet Name',
-      poem: Delta()
-        ..insert("""
-This is a live preview of your custom template.
-
-Adjust the configurations below to design it."""),
+      title: l10n.imagePreviewTitle,
+      author: l10n.imagePreviewPoet,
+      poem: Delta()..insert(l10n.imagePreviewBody),
     );
     final serialized = _buildTemplateJson(saveController);
     final db = locator<Database>();
@@ -87,16 +95,13 @@ Adjust the configurations below to design it."""),
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     final previewController = ImageController(
       context: context,
-      title: "Heartry Preview",
-      author: "Poet Name",
-      poem: Delta()
-        ..insert("""
-This is a live preview of your custom template.
-
-Adjust the configurations below to design it."""),
+      title: l10n.imagePreviewTitle,
+      author: l10n.imagePreviewPoet,
+      poem: Delta()..insert(l10n.imagePreviewBody),
       textStyle: TextStyle(color: colorScheme.onPrimary),
     );
 
@@ -105,8 +110,14 @@ Adjust the configurations below to design it."""),
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Create Template"),
-        actions: [IconButton(icon: const Icon(Icons.save_rounded), onPressed: _saveTemplate, tooltip: "Save Template")],
+        title: Text(l10n.imageCreateTemplateTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.save_rounded),
+            onPressed: _saveTemplate,
+            tooltip: l10n.imageSaveTemplateTooltip,
+          ),
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -157,7 +168,7 @@ Adjust the configurations below to design it."""),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Template Identity",
+                  l10n.imageTemplateIdentityHeading,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
@@ -165,14 +176,14 @@ Adjust the configurations below to design it."""),
                   key: const Key('template_name_field'),
                   controller: _nameController,
                   decoration: InputDecoration(
-                    labelText: "Template Name",
+                    labelText: l10n.imageTemplateNameLabel,
                     prefixIcon: const Icon(Symbols.label_rounded),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  "Background Style",
+                  l10n.imageBackgroundStyleHeading,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
@@ -180,14 +191,14 @@ Adjust the configurations below to design it."""),
                   spacing: 8.0,
                   runSpacing: 8.0,
                   children: [
-                    _buildBackgroundChip("Solid", LayerType.solidBackground, Icons.circle_rounded),
-                    _buildBackgroundChip("Gradient", LayerType.gradientBackground, Icons.gradient_rounded),
-                    _buildBackgroundChip("Image", LayerType.imageBackground, Symbols.image_rounded),
+                    _buildBackgroundChip(l10n.imageStyleSolid, LayerType.solidBackground, Icons.circle_rounded),
+                    _buildBackgroundChip(l10n.imageStyleGradient, LayerType.gradientBackground, Icons.gradient_rounded),
+                    _buildBackgroundChip(l10n.imageStyleImage, LayerType.imageBackground, Symbols.image_rounded),
                   ],
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  "Overlay Style",
+                  l10n.imageOverlayStyleHeading,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
@@ -195,15 +206,19 @@ Adjust the configurations below to design it."""),
                   spacing: 8.0,
                   runSpacing: 8.0,
                   children: [
-                    _buildOverlayChip("None", const [], Icons.do_not_disturb_on_rounded),
+                    _buildOverlayChip(l10n.imageStyleNone, const [], Icons.do_not_disturb_on_rounded),
 
-                    _buildOverlayChip("Bubble", const [LayerType.bubbleOverlay], Icons.bubble_chart_rounded),
+                    _buildOverlayChip(l10n.imageStyleBubble, const [
+                      LayerType.bubbleOverlay,
+                    ], Icons.bubble_chart_rounded),
 
-                    _buildOverlayChip("Blur", const [LayerType.blurOverlay], Icons.blur_on_rounded),
+                    _buildOverlayChip(l10n.imageStyleBlur, const [LayerType.blurOverlay], Icons.blur_on_rounded),
 
-                    _buildOverlayChip("Translucent", const [LayerType.translucentOverlay], Icons.opacity_rounded),
+                    _buildOverlayChip(l10n.imageStyleTranslucent, const [
+                      LayerType.translucentOverlay,
+                    ], Icons.opacity_rounded),
 
-                    _buildOverlayChip("Blur + Translucent", const [
+                    _buildOverlayChip(l10n.imageStyleBlurAndTranslucent, const [
                       LayerType.translucentOverlay,
                       LayerType.blurOverlay,
                     ], Icons.blur_linear_rounded),
@@ -211,7 +226,7 @@ Adjust the configurations below to design it."""),
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  "Frame Style",
+                  l10n.imageFrameStyleHeading,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 12),
@@ -219,24 +234,24 @@ Adjust the configurations below to design it."""),
                   spacing: 8.0,
                   runSpacing: 8.0,
                   children: [
-                    _buildFrameChip("None", null, Icons.do_not_disturb_on_rounded),
-                    _buildFrameChip("Frosted Glass", LayerType.frostedGlass, Symbols.blur_circular_rounded),
+                    _buildFrameChip(l10n.imageStyleNone, null, Icons.do_not_disturb_on_rounded),
+                    _buildFrameChip(l10n.imageStyleFrostedGlass, LayerType.frostedGlass, Symbols.blur_circular_rounded),
                   ],
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  "Outer Padding",
+                  l10n.imageOuterPaddingHeading,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: colorScheme.primary),
                 ),
                 const SizedBox(height: 8),
                 _buildPaddingSlider(
-                  title: "Horizontal Outer Padding",
+                  title: l10n.imageHorizontalOuterPadding,
                   value: _outerPaddingH,
                   max: 100,
                   onChanged: (val) => setState(() => _outerPaddingH = val),
                 ),
                 _buildPaddingSlider(
-                  title: "Vertical Outer Padding",
+                  title: l10n.imageVerticalOuterPadding,
                   value: _outerPaddingV,
                   max: 100,
                   onChanged: (val) => setState(() => _outerPaddingV = val),
@@ -244,7 +259,7 @@ Adjust the configurations below to design it."""),
                 if (_frameType == LayerType.frostedGlass) ...[
                   const SizedBox(height: 24),
                   Text(
-                    "Inner Padding",
+                    l10n.imageInnerPaddingHeading,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colorScheme.primary,
@@ -252,13 +267,13 @@ Adjust the configurations below to design it."""),
                   ),
                   const SizedBox(height: 8),
                   _buildPaddingSlider(
-                    title: "Horizontal Inner Padding",
+                    title: l10n.imageHorizontalInnerPadding,
                     value: _innerPaddingH,
                     max: 50,
                     onChanged: (val) => setState(() => _innerPaddingH = val),
                   ),
                   _buildPaddingSlider(
-                    title: "Vertical Inner Padding",
+                    title: l10n.imageVerticalInnerPadding,
                     value: _innerPaddingV,
                     max: 50,
                     onChanged: (val) => setState(() => _innerPaddingV = val),
@@ -377,7 +392,10 @@ Adjust the configurations below to design it."""),
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(title, style: const TextStyle(fontSize: 13)),
-            Text("${value.toStringAsFixed(0)} px", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            Text(
+              context.l10n.imagePaddingValuePx(value.toStringAsFixed(0)),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
           ],
         ),
         Slider(

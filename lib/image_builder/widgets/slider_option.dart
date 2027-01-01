@@ -30,7 +30,7 @@ class SliderOption extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 10, top: 10),
+              padding: const EdgeInsetsDirectional.only(start: 10, top: 10),
               child: Text(title, style: const TextStyle(fontSize: 18)),
             ),
             Slider(value: value, min: min, max: max, divisions: divisions, label: label, onChanged: onChanged),

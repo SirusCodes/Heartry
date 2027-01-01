@@ -4,11 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heartry/image_builder/core/image_controller.dart';
 import 'package:heartry/image_builder/core/image_layer.dart';
 import 'package:heartry/image_builder/templates/template.dart';
+import 'package:heartry/l10n/app_localizations.dart';
+
+import 'helpers/l10n_test_wrapper.dart';
 
 void main() {
   testWidgets('Recursive serialization and reconstruction works', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {
             final controller = ImageController(
@@ -55,6 +60,8 @@ void main() {
   testWidgets('Layer traversal finds image background by runtime type', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {
             final controller = ImageController(
@@ -95,6 +102,8 @@ Updating image background value using type mutates target layer and serializes c
     (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) {
               final controller = ImageController(

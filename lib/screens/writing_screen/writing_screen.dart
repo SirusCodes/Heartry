@@ -9,6 +9,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import '../../database/config.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../utils/share_helper.dart';
 import '../../utils/poem_utils.dart';
 import '../../widgets/share_option_list.dart';
@@ -166,7 +167,7 @@ class _WritingScreenState extends State<WritingScreen> with WidgetsBindingObserv
                         focusNode: titleNode,
                         controller: _titleTextController,
                         decoration: InputDecoration(
-                          hintText: "Title",
+                          hintText: context.l10n.writingTitleHint,
                           enabledBorder: UnderlineInputBorder(
                             borderSide: BorderSide(color: Theme.of(context).colorScheme.secondary),
                           ),
@@ -182,8 +183,8 @@ class _WritingScreenState extends State<WritingScreen> with WidgetsBindingObserv
                         child: QuillEditor.basic(
                           controller: _quillController,
                           focusNode: poemNode,
-                          config: const QuillEditorConfig(
-                            placeholder: "Start writing your heart out....",
+                          config: QuillEditorConfig(
+                            placeholder: context.l10n.writingBodyPlaceholder,
                             scrollable: true,
                             autoFocus: false,
                             expands: true,
@@ -277,15 +278,17 @@ class _WritingScreenState extends State<WritingScreen> with WidgetsBindingObserv
             return SafeArea(
               child: ShareOptionList(
                 onShareAsText: () async {
+                  final l10n = context.l10n;
                   final poet = await ref.read(configProvider.selectAsync((model) => model.name));
                   ShareHelper.shareAsText(
                     title: _titleTextController.text,
                     poem: _quillController.document.toDelta().toMarkdown(),
-                    poet: poet ?? "Anonymous",
+                    poet: poet ?? l10n.writingAnonymousAuthor,
                   );
                   _handleDBChanges();
                 },
                 onShareAsImage: () async {
+                  final l10n = context.l10n;
                   final poet = await ref.read(configProvider.selectAsync((model) => model.name));
 
                   if (!context.mounted) return;
@@ -293,7 +296,7 @@ class _WritingScreenState extends State<WritingScreen> with WidgetsBindingObserv
                     context,
                     title: _titleTextController.text,
                     poem: _quillController.document.toDelta(),
-                    poet: poet ?? "Anonymous",
+                    poet: poet ?? l10n.writingAnonymousAuthor,
                   );
                   _handleDBChanges();
                 },

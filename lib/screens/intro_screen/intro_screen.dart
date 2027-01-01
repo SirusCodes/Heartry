@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../sync_setup_screen/sync_setup_screen.dart';
 import 'widgets/intro_illustrations.dart';
 
@@ -48,6 +49,7 @@ class _IntroScreenState extends State<IntroScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -56,13 +58,13 @@ class _IntroScreenState extends State<IntroScreen> {
             Padding(
               padding: const EdgeInsets.all(10.0),
               child: Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Visibility(
                   visible: !_isLastPage,
                   maintainSize: true,
                   maintainAnimation: true,
                   maintainState: true,
-                  child: TextButton(onPressed: _goToAccountSetup, child: const Text('Skip')),
+                  child: TextButton(onPressed: _goToAccountSetup, child: Text(l10n.introSkip)),
                 ),
               ),
             ),
@@ -73,47 +75,47 @@ class _IntroScreenState extends State<IntroScreen> {
                   if (!mounted) return;
                   setState(() => _currentPage = index);
                 },
-                children: const [
-                  _WelcomeSlide(),
+                children: [
+                  const _WelcomeSlide(),
                   _FeatureGroupSlide(
-                    illustration: WriteAndShareIllustration(),
-                    title: 'Write & Share Beautifully',
+                    illustration: const WriteAndShareIllustration(),
+                    title: l10n.introWriteShareTitle,
                     features: [
                       _FeatureItem(
                         icon: Icons.edit_note_rounded,
-                        title: 'Distraction-free writing',
-                        description: 'A clean editor with auto-save so no line is ever lost.',
+                        title: l10n.introFeatureDistractionFreeTitle,
+                        description: l10n.introFeatureDistractionFreeDescription,
                       ),
                       _FeatureItem(
                         icon: Icons.menu_book_rounded,
-                        title: 'Reader Mode',
-                        description: 'Read your poems peacefully without keyboard clutter.',
+                        title: l10n.introFeatureReaderModeTitle,
+                        description: l10n.introFeatureReaderModeDescription,
                       ),
                       _FeatureItem(
                         icon: Icons.auto_awesome_outlined,
-                        title: 'Poem images & templates',
-                        description: 'Turn poems into shareable images with custom fonts, gradients, and frames.',
+                        title: l10n.introFeaturePoemImagesTitle,
+                        description: l10n.introFeaturePoemImagesDescription,
                       ),
                     ],
                   ),
                   _FeatureGroupSlide(
-                    illustration: SyncAndBackupIllustration(),
-                    title: 'Always Safe & In Sync',
+                    illustration: const SyncAndBackupIllustration(),
+                    title: l10n.introSyncBackupTitle,
                     features: [
                       _FeatureItem(
                         icon: Icons.cloud_sync_outlined,
-                        title: 'Heartry Cloud Sync',
-                        description: 'Keep poems, templates, and settings synced across your devices.',
+                        title: l10n.introFeatureCloudSyncTitle,
+                        description: l10n.introFeatureCloudSyncDescription,
                       ),
                       _FeatureItem(
                         icon: Icons.add_to_drive_outlined,
-                        title: 'Google Drive backups',
-                        description: 'Automatic snapshots to your own Google Drive, ready to restore anytime.',
+                        title: l10n.introFeatureDriveBackupTitle,
+                        description: l10n.introFeatureDriveBackupDescription,
                       ),
                       _FeatureItem(
                         icon: Icons.lock_outline_rounded,
-                        title: 'Offline-first & private',
-                        description: 'Works without an account; you choose what leaves your device.',
+                        title: l10n.introFeatureOfflineTitle,
+                        description: l10n.introFeatureOfflineDescription,
                       ),
                     ],
                   ),
@@ -133,8 +135,8 @@ class _IntroScreenState extends State<IntroScreen> {
                       maintainAnimation: true,
                       maintainState: true,
                       child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(onPressed: _previousPage, child: const Text('Back')),
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(onPressed: _previousPage, child: Text(l10n.introBack)),
                       ),
                     ),
                   ),
@@ -159,8 +161,11 @@ class _IntroScreenState extends State<IntroScreen> {
                   SizedBox(
                     width: 124,
                     child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(onPressed: _nextPage, child: Text(_isLastPage ? 'Get Started' : 'Next')),
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FilledButton(
+                        onPressed: _nextPage,
+                        child: Text(_isLastPage ? l10n.introGetStarted : l10n.introNext),
+                      ),
                     ),
                   ),
                 ],
@@ -181,6 +186,7 @@ class _WelcomeSlide extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
+    final l10n = context.l10n;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -208,7 +214,7 @@ class _WelcomeSlide extends StatelessWidget {
               ),
               const SizedBox(height: 36),
               Text(
-                'Welcome!',
+                l10n.introWelcomeTitle,
                 textAlign: TextAlign.center,
                 style: textTheme.displaySmall?.copyWith(
                   fontFamily: 'Caveat',
@@ -219,7 +225,7 @@ class _WelcomeSlide extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Heart + Poetry = Heartry',
+                l10n.introWelcomeTagline,
                 textAlign: TextAlign.center,
                 style: textTheme.titleLarge?.copyWith(fontFamily: 'Caveat', fontSize: 28, color: colorScheme.onSurface),
               ),
@@ -227,7 +233,7 @@ class _WelcomeSlide extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  'A calm space to write, design, and keep your poems safe.',
+                  l10n.introWelcomeSubtitle,
                   textAlign: TextAlign.center,
                   style: textTheme.bodyLarge?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),

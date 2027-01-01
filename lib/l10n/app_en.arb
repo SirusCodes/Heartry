@@ -1,0 +1,1649 @@
+{
+  "@@locale": "en",
+  "appTitle": "Heartry",
+  "@appTitle": {
+    "description": "The application title"
+  },
+  "themeSystemDefault": "System Default",
+  "@themeSystemDefault": {
+    "description": "Label for the system default theme option"
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Label for the light theme option"
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "Label for the dark theme option"
+  },
+  "themeBlack": "Black",
+  "@themeBlack": {
+    "description": "Label for the pure black (AMOLED) theme option"
+  },
+  "languageTitle": "Language",
+  "@languageTitle": {
+    "description": "Title for the language selection setting"
+  },
+  "languageSystemDefault": "System Default",
+  "@languageSystemDefault": {
+    "description": "Option to follow the device system language"
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Native display name for English"
+  },
+  "conflictsToResolve": "{count, plural, =1{1 conflict to resolve} other{{count} conflicts to resolve}}",
+  "@conflictsToResolve": {
+    "description": "Subtitle showing number of pending sync conflicts needing resolution",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsNeedAttention": "{count, plural, =1{1 conflict needs attention} other{{count} conflicts need attention}}",
+  "@conflictsNeedAttention": {
+    "description": "Sync status summary when conflicts exist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreFoundBackups": "{count, plural, =1{Found 1 available backup} other{Found {count} available backups}}",
+  "@restoreFoundBackups": {
+    "description": "Message showing how many backups were found",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreIdleMessage": "Would you like to restore a backup?",
+  "@restoreIdleMessage": {
+    "description": "Initial message shown on the restore screen"
+  },
+  "restoreSearchingMessage": "Searching for backups...",
+  "@restoreSearchingMessage": {
+    "description": "Message shown while searching Google Drive for backups"
+  },
+  "restorePreviewMessage": "Backup preview for {date}",
+  "@restorePreviewMessage": {
+    "description": "Message shown while previewing a backup from a specific date",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreNotFoundMessage": "No backups found",
+  "@restoreNotFoundMessage": {
+    "description": "Message shown when no backups are found"
+  },
+  "restoreRestoringMessage": "Restoring...",
+  "@restoreRestoringMessage": {
+    "description": "Message shown while restoring a backup"
+  },
+  "restoreSuccessMessage": "Restored successfully",
+  "@restoreSuccessMessage": {
+    "description": "Message shown when a backup restore succeeds"
+  },
+  "restoreErrorMessage": "Error: {error}",
+  "@restoreErrorMessage": {
+    "description": "Message shown when a backup operation fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "entityTypePoem": "Poem",
+  "@entityTypePoem": {
+    "description": "User-facing label for a poem sync entity"
+  },
+  "entityTypeTemplate": "Template",
+  "@entityTypeTemplate": {
+    "description": "User-facing label for a template sync entity"
+  },
+  "entityTypePreferences": "Preferences",
+  "@entityTypePreferences": {
+    "description": "User-facing label for preferences sync entity"
+  },
+  "drivePermissionDenied": "Drive backup permission was not granted: {error}",
+  "@drivePermissionDenied": {
+    "description": "SnackBar message shown when Google Drive backup permission fails or is denied",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomePoemTitle": "Welcome!!🎉",
+  "@welcomePoemTitle": {
+    "description": "Title of the initial welcome poem seeded on onboarding"
+  },
+  "welcomePoemBody": "Hey {name}, thanks for using Heartry. 🤗\n\nEverything that you ✍ will be auto saved.\n\nPress and hold this card to access toolbar. 😊\nYou can access Reader Mode, Share and Edit from it.\n\n**Reader Mode**\nSometimes keyboards can be annoying.\nPress and hold on card, and click on eye button.\nNow that keyboard will never disturb you. 😇\n\n**Share**\nYou can share poem in 2 ways.\n1. As Text 🆎 (For Messages)\n2. As Photos 📷 (For Stories)\n",
+  "@welcomePoemBody": {
+    "description": "Body markdown of the initial welcome poem seeded on onboarding",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBackupChannelName": "Backup Notifications",
+  "@notificationBackupChannelName": {
+    "description": "Android notification channel name for automatic backups"
+  },
+  "notificationBackupSuccessTitle": "Your data is safe! 🎉",
+  "@notificationBackupSuccessTitle": {
+    "description": "Notification title when automatic backup succeeds"
+  },
+  "notificationBackupSuccessBody": "Backup successful at {dateTime}",
+  "@notificationBackupSuccessBody": {
+    "description": "Notification body when automatic backup succeeds",
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBackupFailedTitle": "Backup failed",
+  "@notificationBackupFailedTitle": {
+    "description": "Notification title when automatic backup fails"
+  },
+  "notificationBackupFailedBody": "Automatic backup failed. Please try again later.",
+  "@notificationBackupFailedBody": {
+    "description": "Notification body when automatic backup fails"
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the settings screen"
+  },
+  "settingsProfileTitle": "Profile",
+  "@settingsProfileTitle": {
+    "description": "Settings list item title for profile settings"
+  },
+  "settingsProfileSubtitle": "Name and picture",
+  "@settingsProfileSubtitle": {
+    "description": "Settings list item subtitle for profile settings"
+  },
+  "settingsPersonalizeTitle": "Personalize",
+  "@settingsPersonalizeTitle": {
+    "description": "Settings list item title for personalization settings"
+  },
+  "settingsPersonalizeSubtitle": "Theme and defaults",
+  "@settingsPersonalizeSubtitle": {
+    "description": "Settings list item subtitle for personalization settings"
+  },
+  "settingsBackupSyncTitle": "Backup & Sync",
+  "@settingsBackupSyncTitle": {
+    "description": "Settings list item title for backup and sync settings"
+  },
+  "settingsBackupSyncSubtitle": "Cloud sync and Google Drive backup",
+  "@settingsBackupSyncSubtitle": {
+    "description": "Settings list item subtitle for backup and sync settings when there are no conflicts"
+  },
+  "settingsBinTitle": "Bin",
+  "@settingsBinTitle": {
+    "description": "Settings list item title for the bin screen"
+  },
+  "settingsBinSubtitle": "Restore from bin or delete permanently",
+  "@settingsBinSubtitle": {
+    "description": "Settings list item subtitle for the bin screen"
+  },
+  "settingsAboutTitle": "About",
+  "@settingsAboutTitle": {
+    "description": "Settings list item title for the about screen"
+  },
+  "settingsAboutSubtitle": "App info and development",
+  "@settingsAboutSubtitle": {
+    "description": "Settings list item subtitle for the about screen"
+  },
+  "personalizeTitle": "Personalize",
+  "@personalizeTitle": {
+    "description": "Title of the personalize screen"
+  },
+  "personalizeThemeSectionTitle": "THEME",
+  "@personalizeThemeSectionTitle": {
+    "description": "Section header for theme settings on the personalize screen"
+  },
+  "personalizeThemeTitle": "Theme",
+  "@personalizeThemeTitle": {
+    "description": "List item title for selecting the app theme"
+  },
+  "personalizeAccentColorTitle": "Accent Color",
+  "@personalizeAccentColorTitle": {
+    "description": "List item title for selecting the app accent color"
+  },
+  "personalizeSelectThemeTitle": "Select Theme",
+  "@personalizeSelectThemeTitle": {
+    "description": "Dialog title for choosing the app theme"
+  },
+  "personalizeLanguageSectionTitle": "LANGUAGE",
+  "@personalizeLanguageSectionTitle": {
+    "description": "Section header for language settings on the personalize screen"
+  },
+  "profileTitle": "Profile",
+  "@profileTitle": {
+    "description": "Title of the profile screen"
+  },
+  "profileNameLabel": "Name",
+  "@profileNameLabel": {
+    "description": "Input field label for the user's name on the profile screen"
+  },
+  "profileNoNameError": "Please enter your name...",
+  "@profileNoNameError": {
+    "description": "Validation error and SnackBar message shown when the user's name is empty"
+  },
+  "profileAddFromGallery": "Add from gallery",
+  "@profileAddFromGallery": {
+    "description": "Dialog button label to pick a profile picture from the gallery"
+  },
+  "profileCaptureFromCamera": "Capture from camera",
+  "@profileCaptureFromCamera": {
+    "description": "Dialog button label to capture a profile picture using the camera"
+  },
+  "profileRemove": "Remove profile",
+  "@profileRemove": {
+    "description": "Dialog button label to remove the current profile picture"
+  },
+  "profilePermissionDenied": "Permission denied",
+  "@profilePermissionDenied": {
+    "description": "SnackBar message shown when camera or gallery permission is denied"
+  },
+  "aboutTitle": "About",
+  "@aboutTitle": {
+    "description": "Title of the about screen"
+  },
+  "aboutContributorsSectionTitle": "CONTRIBUTORS",
+  "@aboutContributorsSectionTitle": {
+    "description": "Section header for contributors on the about screen"
+  },
+  "aboutRoleLeadDeveloper": "Lead Developer",
+  "@aboutRoleLeadDeveloper": {
+    "description": "Role label for the lead developer on the about screen"
+  },
+  "aboutOthersSectionTitle": "OTHERS",
+  "@aboutOthersSectionTitle": {
+    "description": "Section header for miscellaneous links and info on the about screen"
+  },
+  "aboutChangelogTitle": "Change log",
+  "@aboutChangelogTitle": {
+    "description": "List item title for viewing the changelog"
+  },
+  "aboutChangelogSubtitle": "Changes made to the project.",
+  "@aboutChangelogSubtitle": {
+    "description": "List item subtitle for viewing the changelog"
+  },
+  "aboutChangelogLinkName": "Changelogs",
+  "@aboutChangelogLinkName": {
+    "description": "Display name used when opening the changelog link fails"
+  },
+  "aboutPrivacyStatementTitle": "Privacy statement",
+  "@aboutPrivacyStatementTitle": {
+    "description": "List item title for viewing the privacy statement"
+  },
+  "aboutPrivacyStatementSubtitle": "Our commitment towards privacy.",
+  "@aboutPrivacyStatementSubtitle": {
+    "description": "List item subtitle for viewing the privacy statement"
+  },
+  "aboutPrivacyStatementLinkName": "Privacy Statement",
+  "@aboutPrivacyStatementLinkName": {
+    "description": "Display name used when opening the privacy statement link fails"
+  },
+  "aboutVersionTitle": "Version",
+  "@aboutVersionTitle": {
+    "description": "List item title for displaying the app version"
+  },
+  "aboutVersionUnavailable": "Can''t get version",
+  "@aboutVersionUnavailable": {
+    "description": "Fallback text shown when the app version cannot be loaded"
+  },
+  "aboutMadeWithLove": "Made with ❤ in India",
+  "@aboutMadeWithLove": {
+    "description": "Footer message on the about screen"
+  },
+  "aboutSupportDevelopmentSectionTitle": "SUPPORT DEVELOPMENT",
+  "@aboutSupportDevelopmentSectionTitle": {
+    "description": "Section header for supporting development on the about screen"
+  },
+  "aboutGithubSubtitle": "Contribute to the project.",
+  "@aboutGithubSubtitle": {
+    "description": "List item subtitle for the GitHub repository link"
+  },
+  "aboutRateAppTitle": "Rate the app",
+  "@aboutRateAppTitle": {
+    "description": "List item title for rating the app on the Play Store"
+  },
+  "aboutRateAppSubtitle": "Love this app? Let us know in the Play Store!",
+  "@aboutRateAppSubtitle": {
+    "description": "List item subtitle for rating the app on the Play Store"
+  },
+  "aboutRedditTitle": "Join Reddit Community",
+  "@aboutRedditTitle": {
+    "description": "List item title for joining the Reddit community"
+  },
+  "aboutRedditSubtitle": "Help us by saying what''s important to you.",
+  "@aboutRedditSubtitle": {
+    "description": "List item subtitle for joining the Reddit community"
+  },
+  "aboutRedditLinkName": "Reddit Community",
+  "@aboutRedditLinkName": {
+    "description": "Display name used when opening the Reddit community link fails"
+  },
+  "aboutFeatureRequestTitle": "Send us Feature request",
+  "@aboutFeatureRequestTitle": {
+    "description": "List item title for sending a feature request email"
+  },
+  "aboutFeatureRequestSubtitle": "Tell us what new features you want in future updates.",
+  "@aboutFeatureRequestSubtitle": {
+    "description": "List item subtitle for sending a feature request email"
+  },
+  "aboutFeatureRequestLinkName": "Feature request email",
+  "@aboutFeatureRequestLinkName": {
+    "description": "Display name used when opening the feature request email fails"
+  },
+  "aboutReportBugTitle": "Report a bug",
+  "@aboutReportBugTitle": {
+    "description": "List item title for sending a bug report email"
+  },
+  "aboutReportBugSubtitle": "App is not working as expected? Send us a bug report.",
+  "@aboutReportBugSubtitle": {
+    "description": "List item subtitle for sending a bug report email"
+  },
+  "aboutReportBugLinkName": "Bug report email",
+  "@aboutReportBugLinkName": {
+    "description": "Display name used when opening the bug report email fails"
+  },
+  "aboutShareTitle": "Share",
+  "@aboutShareTitle": {
+    "description": "List item title for sharing the app"
+  },
+  "aboutShareSubtitle": "Share it with your friends and family.",
+  "@aboutShareSubtitle": {
+    "description": "List item subtitle for sharing the app"
+  },
+  "aboutShareMessage": "Hey, kindly checkout Heartry - An app for Writers on playstore at https://play.google.com/store/apps/details?id=com.darshan.heartry",
+  "@aboutShareMessage": {
+    "description": "Message text shared when recommending the app to others"
+  },
+  "commonUseDynamicTheme": "Use Dynamic theme",
+  "@commonUseDynamicTheme": {
+    "description": "Switch label in the color picker dialog to enable dynamic system colors"
+  },
+  "commonSelectColor": "Select color",
+  "@commonSelectColor": {
+    "description": "Heading in the accent color picker dialog"
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Common cancel button label"
+  },
+  "commonOk": "Ok",
+  "@commonOk": {
+    "description": "Common OK confirmation button label"
+  },
+  "commonSelectColorShade": "Select color shade",
+  "@commonSelectColorShade": {
+    "description": "Subheading in the color palette selector dialog"
+  },
+  "commonSelectTonalShade": "Select tonal shade",
+  "@commonSelectTonalShade": {
+    "description": "Tonal palette subheading in the color palette selector dialog"
+  },
+  "commonCustomizeGradient": "Customize Gradient",
+  "@commonCustomizeGradient": {
+    "description": "Header text for the gradient palette selector"
+  },
+  "commonBack": "Back",
+  "@commonBack": {
+    "description": "Tooltip label for the back navigation button"
+  },
+  "commonSaveCustomTemplateTitle": "Save Custom Template",
+  "@commonSaveCustomTemplateTitle": {
+    "description": "Dialog title for saving a custom image template"
+  },
+  "commonTemplateNameLabel": "Template Name",
+  "@commonTemplateNameLabel": {
+    "description": "Input field label for the custom template name"
+  },
+  "commonTemplateNameHint": "e.g., Cool Blur Vignette",
+  "@commonTemplateNameHint": {
+    "description": "Hint text for the custom template name input field"
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Common save button label"
+  },
+  "commonTemplateSaved": "Template \"{name}\" saved successfully!",
+  "@commonTemplateSaved": {
+    "description": "SnackBar message shown after saving a custom template",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonShareAsText": "Share as Text",
+  "@commonShareAsText": {
+    "description": "Option label to share a poem as plain text"
+  },
+  "commonShareAsImage": "Share as Image",
+  "@commonShareAsImage": {
+    "description": "Option label to share a poem as a rendered image"
+  },
+  "introSkip": "Skip",
+  "@introSkip": {
+    "description": "Button label to skip onboarding intro"
+  },
+  "introBack": "Back",
+  "@introBack": {
+    "description": "Button label to go to the previous intro slide"
+  },
+  "introNext": "Next",
+  "@introNext": {
+    "description": "Button label to go to the next intro slide"
+  },
+  "introGetStarted": "Get Started",
+  "@introGetStarted": {
+    "description": "Button label on the final intro slide to proceed to setup"
+  },
+  "introWelcomeTitle": "Welcome!",
+  "@introWelcomeTitle": {
+    "description": "Main heading on the welcome intro slide"
+  },
+  "introWelcomeTagline": "Heart + Poetry = Heartry",
+  "@introWelcomeTagline": {
+    "description": "Tagline shown on the welcome intro slide"
+  },
+  "introWelcomeSubtitle": "A calm space to write, design, and keep your poems safe.",
+  "@introWelcomeSubtitle": {
+    "description": "Subtitle describing Heartry on the welcome intro slide"
+  },
+  "introWriteShareTitle": "Write & Share Beautifully",
+  "@introWriteShareTitle": {
+    "description": "Heading on the writing and sharing features intro slide"
+  },
+  "introFeatureDistractionFreeTitle": "Distraction-free writing",
+  "@introFeatureDistractionFreeTitle": {
+    "description": "Feature title for the distraction-free editor"
+  },
+  "introFeatureDistractionFreeDescription": "A clean editor with auto-save so no line is ever lost.",
+  "@introFeatureDistractionFreeDescription": {
+    "description": "Feature description for the distraction-free editor"
+  },
+  "introFeatureReaderModeTitle": "Reader Mode",
+  "@introFeatureReaderModeTitle": {
+    "description": "Feature title for Reader Mode"
+  },
+  "introFeatureReaderModeDescription": "Read your poems peacefully without keyboard clutter.",
+  "@introFeatureReaderModeDescription": {
+    "description": "Feature description for Reader Mode"
+  },
+  "introFeaturePoemImagesTitle": "Poem images & templates",
+  "@introFeaturePoemImagesTitle": {
+    "description": "Feature title for poem image generation and templates"
+  },
+  "introFeaturePoemImagesDescription": "Turn poems into shareable images with custom fonts, gradients, and frames.",
+  "@introFeaturePoemImagesDescription": {
+    "description": "Feature description for poem image generation and templates"
+  },
+  "introSyncBackupTitle": "Always Safe & In Sync",
+  "@introSyncBackupTitle": {
+    "description": "Heading on the sync and backup features intro slide"
+  },
+  "introFeatureCloudSyncTitle": "Heartry Cloud Sync",
+  "@introFeatureCloudSyncTitle": {
+    "description": "Feature title for Heartry Cloud Sync"
+  },
+  "introFeatureCloudSyncDescription": "Keep poems, templates, and settings synced across your devices.",
+  "@introFeatureCloudSyncDescription": {
+    "description": "Feature description for Heartry Cloud Sync"
+  },
+  "introFeatureDriveBackupTitle": "Google Drive backups",
+  "@introFeatureDriveBackupTitle": {
+    "description": "Feature title for Google Drive backups"
+  },
+  "introFeatureDriveBackupDescription": "Automatic snapshots to your own Google Drive, ready to restore anytime.",
+  "@introFeatureDriveBackupDescription": {
+    "description": "Feature description for Google Drive backups"
+  },
+  "introFeatureOfflineTitle": "Offline-first & private",
+  "@introFeatureOfflineTitle": {
+    "description": "Feature title for offline-first privacy"
+  },
+  "introFeatureOfflineDescription": "Works without an account; you choose what leaves your device.",
+  "@introFeatureOfflineDescription": {
+    "description": "Feature description for offline-first privacy"
+  },
+  "poemsEnableCloudSyncError": "Could not enable Cloud Sync: {error}",
+  "@poemsEnableCloudSyncError": {
+    "description": "SnackBar error message when enabling Cloud Sync fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "poemsChangelogsTitle": "Changelogs",
+  "@poemsChangelogsTitle": {
+    "description": "Heading for the changelogs dialog"
+  },
+  "poemsChangelogsFetchError": "Cannot fetch changelogs",
+  "@poemsChangelogsFetchError": {
+    "description": "Error message when changelogs fail to load"
+  },
+  "poemsOpenChangelogsInBrowser": "Open changelogs in browser",
+  "@poemsOpenChangelogsInBrowser": {
+    "description": "Button label to open changelogs externally in browser"
+  },
+  "poemsClose": "Close",
+  "@poemsClose": {
+    "description": "Button label or tooltip to close a dialog or bottom sheet"
+  },
+  "poemsJoinRedditCommunity": "Join Reddit Community",
+  "@poemsJoinRedditCommunity": {
+    "description": "Button label to open the Heartry Reddit community"
+  },
+  "poemsSyncConflictsTooltip": "{count, plural, =1{1 sync conflict} other{{count} sync conflicts}}",
+  "@poemsSyncConflictsTooltip": {
+    "description": "Tooltip on the sync conflicts badge icon in the poems app bar",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "poemsUnknownAuthor": "Unknown",
+  "@poemsUnknownAuthor": {
+    "description": "Fallback author name when sharing a poem without a configured poet name"
+  },
+  "poemsMoveToBinFailed": "Couldn''t move to bin",
+  "@poemsMoveToBinFailed": {
+    "description": "SnackBar message when moving poem(s) to bin fails"
+  },
+  "poemsMovedToBin": "Moved to bin",
+  "@poemsMovedToBin": {
+    "description": "SnackBar message when poem(s) are moved to bin"
+  },
+  "poemsEmptyState": "No poems yet...",
+  "@poemsEmptyState": {
+    "description": "Empty state message shown when the user has no poems"
+  },
+  "poemsSyncPromptTitle": "Back up & sync your poems",
+  "@poemsSyncPromptTitle": {
+    "description": "Title of the sync setup bottom sheet prompt"
+  },
+  "poemsSyncPromptDescription": "Sign in with Google to set up Heartry Cloud Sync or Google Drive Backup. Google Drive permission is only requested if you choose Drive Backup.",
+  "@poemsSyncPromptDescription": {
+    "description": "Description of the sync setup bottom sheet prompt"
+  },
+  "poemsContinueWithGoogle": "Continue with Google",
+  "@poemsContinueWithGoogle": {
+    "description": "Button label to sign in with Google"
+  },
+  "poemsNotNow": "Not now",
+  "@poemsNotNow": {
+    "description": "Button label to dismiss the sync setup prompt"
+  },
+  "binTitle": "Bin",
+  "@binTitle": {
+    "description": "Title of the Bin screen"
+  },
+  "binRestoredFromBin": "Restored from bin",
+  "@binRestoredFromBin": {
+    "description": "SnackBar message after restoring poem(s) from bin"
+  },
+  "binDeletePermanentlyTitle": "Do you really want to delete them permanently?",
+  "@binDeletePermanentlyTitle": {
+    "description": "Dialog title confirming permanent deletion of poems"
+  },
+  "binDeletePermanentlyContent": "There would be no other way to get back your poems once deleted permanently. Are you really sure?",
+  "@binDeletePermanentlyContent": {
+    "description": "Dialog body warning that permanent deletion cannot be undone"
+  },
+  "binYes": "Yes",
+  "@binYes": {
+    "description": "Confirm button label in permanent delete dialog"
+  },
+  "binNo": "No",
+  "@binNo": {
+    "description": "Cancel button label in permanent delete dialog"
+  },
+  "binDeleteFailed": "Couldn''t delete",
+  "@binDeleteFailed": {
+    "description": "SnackBar message when deleting poem(s) fails"
+  },
+  "binDeleted": "Deleted",
+  "@binDeleted": {
+    "description": "SnackBar message when poem(s) are deleted"
+  },
+  "binEmptyState": "No poems in bin",
+  "@binEmptyState": {
+    "description": "Empty state message shown when the bin is empty"
+  },
+  "writingTitleHint": "Title",
+  "@writingTitleHint": {
+    "description": "Hint text for the poem title field in the editor"
+  },
+  "writingBodyPlaceholder": "Start writing your heart out....",
+  "@writingBodyPlaceholder": {
+    "description": "Placeholder text for the poem body editor"
+  },
+  "writingAnonymousAuthor": "Anonymous",
+  "@writingAnonymousAuthor": {
+    "description": "Fallback author name when sharing from the writing screen without a configured poet name"
+  },
+  "readerErrorTitle": "Error",
+  "@readerErrorTitle": {
+    "description": "AppBar title shown when ReaderScreen encounters an error"
+  },
+  "readerPoemNotFound": "Poem not found",
+  "@readerPoemNotFound": {
+    "description": "Message shown when a poem cannot be found in ReaderScreen"
+  },
+  "readerGoBackHome": "Go back to home",
+  "@readerGoBackHome": {
+    "description": "Button label to return to the poems home screen"
+  },
+  "readerNoTitle": "No title",
+  "@readerNoTitle": {
+    "description": "Fallback display title in ReaderScreen when a poem has no title"
+  },
+  "readerRestoreFailed": "Couldn''t restore",
+  "@readerRestoreFailed": {
+    "description": "SnackBar message when restoring a poem from ReaderScreen fails"
+  },
+  "readerRestored": "Restored",
+  "@readerRestored": {
+    "description": "SnackBar message when a poem is restored from ReaderScreen"
+  },
+  "imageTemplateUpdated": "Template \"{name}\" updated successfully!",
+  "@imageTemplateUpdated": {
+    "description": "SnackBar message when an existing image template is updated",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "imageTemplatesOption": "Templates",
+  "@imageTemplatesOption": {
+    "description": "Bottom bar option label for opening the templates picker"
+  },
+  "imageChangeTemplateTooltip": "Change Template",
+  "@imageChangeTemplateTooltip": {
+    "description": "Tooltip for the change template button"
+  },
+  "imageCreateFailed": "Couldn''t create the image, please try again.",
+  "@imageCreateFailed": {
+    "description": "SnackBar message when capturing poem image(s) fails"
+  },
+  "imageShareTypeTitle": "How would you like to share?",
+  "@imageShareTypeTitle": {
+    "description": "Dialog title asking whether to share all images at once or in parts"
+  },
+  "imageShareAll": "Share all",
+  "@imageShareAll": {
+    "description": "Button label to share all generated poem images together"
+  },
+  "imageShareInParts": "Share in parts",
+  "@imageShareInParts": {
+    "description": "Button label to open the screen for sharing poem images individually"
+  },
+  "imageShareCaption": "Made using Heartry 💜\nDownload at https://play.google.com/store/apps/details?id=com.darshan.heartry",
+  "@imageShareCaption": {
+    "description": "Default caption text attached when sharing poem images"
+  },
+  "imageShareFailed": "Sharing failed: {error}",
+  "@imageShareFailed": {
+    "description": "SnackBar message shown when sharing image(s) throws an error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "imageChooseTemplateTitle": "Choose Template",
+  "@imageChooseTemplateTitle": {
+    "description": "Header title of the template selector bottom sheet"
+  },
+  "imageCreateCustomTemplate": "Create Custom",
+  "@imageCreateCustomTemplate": {
+    "description": "Button label to open the custom template creator"
+  },
+  "imageSaveCurrentTemplate": "Save Current",
+  "@imageSaveCurrentTemplate": {
+    "description": "Button label to save the current template styling"
+  },
+  "imageDefaultTemplateName": "My Custom Style",
+  "@imageDefaultTemplateName": {
+    "description": "Default name pre-filled in the custom template creator"
+  },
+  "imageTemplateNameRequired": "Please enter a template name",
+  "@imageTemplateNameRequired": {
+    "description": "SnackBar validation message when template name is empty"
+  },
+  "imagePreviewTitle": "Heartry Preview",
+  "@imagePreviewTitle": {
+    "description": "Sample poem title used in the custom template creator preview"
+  },
+  "imagePreviewPoet": "Poet Name",
+  "@imagePreviewPoet": {
+    "description": "Sample poet name used in the custom template creator preview"
+  },
+  "imagePreviewBody": "This is a live preview of your custom template.\n\nAdjust the configurations below to design it.",
+  "@imagePreviewBody": {
+    "description": "Sample poem body used in the custom template creator preview"
+  },
+  "imageCreateTemplateTitle": "Create Template",
+  "@imageCreateTemplateTitle": {
+    "description": "AppBar title of the custom template creator screen"
+  },
+  "imageSaveTemplateTooltip": "Save Template",
+  "@imageSaveTemplateTooltip": {
+    "description": "Tooltip for the save template action button"
+  },
+  "imageTemplateIdentityHeading": "Template Identity",
+  "@imageTemplateIdentityHeading": {
+    "description": "Section heading for template name in custom template creator"
+  },
+  "imageTemplateNameLabel": "Template Name",
+  "@imageTemplateNameLabel": {
+    "description": "Input field label for template name"
+  },
+  "imageBackgroundStyleHeading": "Background Style",
+  "@imageBackgroundStyleHeading": {
+    "description": "Section heading for background layer style options"
+  },
+  "imageStyleSolid": "Solid",
+  "@imageStyleSolid": {
+    "description": "Chip label for solid background style"
+  },
+  "imageStyleGradient": "Gradient",
+  "@imageStyleGradient": {
+    "description": "Chip label for gradient background style"
+  },
+  "imageStyleImage": "Image",
+  "@imageStyleImage": {
+    "description": "Chip label for image background style"
+  },
+  "imageOverlayStyleHeading": "Overlay Style",
+  "@imageOverlayStyleHeading": {
+    "description": "Section heading for overlay layer style options"
+  },
+  "imageStyleNone": "None",
+  "@imageStyleNone": {
+    "description": "Chip label for no overlay or no frame"
+  },
+  "imageStyleBubble": "Bubble",
+  "@imageStyleBubble": {
+    "description": "Chip label for bubble overlay style"
+  },
+  "imageStyleBlur": "Blur",
+  "@imageStyleBlur": {
+    "description": "Chip label for blur overlay style"
+  },
+  "imageStyleTranslucent": "Translucent",
+  "@imageStyleTranslucent": {
+    "description": "Chip label for translucent overlay style"
+  },
+  "imageStyleBlurAndTranslucent": "Blur + Translucent",
+  "@imageStyleBlurAndTranslucent": {
+    "description": "Chip label for combined blur and translucent overlay style"
+  },
+  "imageFrameStyleHeading": "Frame Style",
+  "@imageFrameStyleHeading": {
+    "description": "Section heading for frame layer style options"
+  },
+  "imageStyleFrostedGlass": "Frosted Glass",
+  "@imageStyleFrostedGlass": {
+    "description": "Chip label for frosted glass frame style"
+  },
+  "imageOuterPaddingHeading": "Outer Padding",
+  "@imageOuterPaddingHeading": {
+    "description": "Section heading for outer padding sliders"
+  },
+  "imageHorizontalOuterPadding": "Horizontal Outer Padding",
+  "@imageHorizontalOuterPadding": {
+    "description": "Slider label for horizontal outer padding"
+  },
+  "imageVerticalOuterPadding": "Vertical Outer Padding",
+  "@imageVerticalOuterPadding": {
+    "description": "Slider label for vertical outer padding"
+  },
+  "imageInnerPaddingHeading": "Inner Padding",
+  "@imageInnerPaddingHeading": {
+    "description": "Section heading for inner padding sliders"
+  },
+  "imageHorizontalInnerPadding": "Horizontal Inner Padding",
+  "@imageHorizontalInnerPadding": {
+    "description": "Slider label for horizontal inner padding"
+  },
+  "imageVerticalInnerPadding": "Vertical Inner Padding",
+  "@imageVerticalInnerPadding": {
+    "description": "Slider label for vertical inner padding"
+  },
+  "imagePaddingValuePx": "{value} px",
+  "@imagePaddingValuePx": {
+    "description": "Pixel measurement display for padding sliders",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "shareImagesTitle": "Share Images",
+  "@shareImagesTitle": {
+    "description": "Title of the Share Images screen"
+  },
+  "restoreSkip": "Skip",
+  "@restoreSkip": {
+    "description": "Button label to skip restoring a backup"
+  },
+  "restoreNext": "Next",
+  "@restoreNext": {
+    "description": "Button label to continue past the restore screen"
+  },
+  "restoreCheckBackups": "Check backups",
+  "@restoreCheckBackups": {
+    "description": "Button label to check Google Drive for backups"
+  },
+  "restoreSelectBackupTitle": "Select Backup",
+  "@restoreSelectBackupTitle": {
+    "description": "AppBar title for selecting a backup to restore"
+  },
+  "restoreLoadingBackups": "Loading backups...",
+  "@restoreLoadingBackups": {
+    "description": "Loading message while fetching available backups"
+  },
+  "restoreAvailableBackups": "Available Backups",
+  "@restoreAvailableBackups": {
+    "description": "Heading for the list of available backups"
+  },
+  "restoreAvailableBackupsSubtitle": "Select a backup to view its poems and restore.",
+  "@restoreAvailableBackupsSubtitle": {
+    "description": "Subtitle instructing the user to select a backup"
+  },
+  "restorePreviewAndRestore": "Preview & Restore",
+  "@restorePreviewAndRestore": {
+    "description": "Button label to preview and restore the selected backup"
+  },
+  "restoreBackupId": "Backup ID: {backupId}",
+  "@restoreBackupId": {
+    "description": "Subtitle displaying the backup identifier",
+    "placeholders": {
+      "backupId": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreBackupRestoredSuccess": "Backup restored successfully!",
+  "@restoreBackupRestoredSuccess": {
+    "description": "SnackBar message shown after restoring a backup"
+  },
+  "restorePreviewTitle": "Backup Content Preview",
+  "@restorePreviewTitle": {
+    "description": "AppBar title for previewing backup contents"
+  },
+  "restoreRestoringData": "Restoring data...",
+  "@restoreRestoringData": {
+    "description": "Loading message shown while restoring backup data"
+  },
+  "restoreRestoredSuccessExclamation": "Restored successfully!",
+  "@restoreRestoredSuccessExclamation": {
+    "description": "Message shown briefly after restore completes"
+  },
+  "restoreLoadingPreview": "Loading preview...",
+  "@restoreLoadingPreview": {
+    "description": "Loading message shown while waiting for backup preview"
+  },
+  "restoreBack": "Back",
+  "@restoreBack": {
+    "description": "Button label to return to the previous backup screen"
+  },
+  "restoreFetchingContents": "Fetching backup contents...",
+  "@restoreFetchingContents": {
+    "description": "Loading message while downloading backup preview contents"
+  },
+  "restoreFailedToLoadPreview": "Failed to load preview: {error}",
+  "@restoreFailedToLoadPreview": {
+    "description": "Error message shown when loading a backup preview fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreRetry": "Retry",
+  "@restoreRetry": {
+    "description": "Button label to retry a failed operation"
+  },
+  "restoreNoPreviewData": "No preview data available",
+  "@restoreNoPreviewData": {
+    "description": "Empty state when backup preview model is null"
+  },
+  "restoreNoPoemsInBackup": "No poems in this backup",
+  "@restoreNoPoemsInBackup": {
+    "description": "Empty state when a backup contains no poems"
+  },
+  "restoreConfirmRestore": "Confirm Restore",
+  "@restoreConfirmRestore": {
+    "description": "Button label to confirm restoring the previewed backup"
+  },
+  "syncSetupRestoreDialogTitle": "Restore from Google Drive?",
+  "@syncSetupRestoreDialogTitle": {
+    "description": "Dialog title asking if the user wants to enable Drive backup to restore poems"
+  },
+  "syncSetupRestoreDialogBody": "If you have previous poems backed up to Google Drive, enable Google Drive Backup so we can check and restore them.\n\nYou can also turn this on later in Settings.",
+  "@syncSetupRestoreDialogBody": {
+    "description": "Dialog body explaining why enabling Drive backup helps restore poems"
+  },
+  "syncSetupSkipWithoutDrive": "Skip without Drive",
+  "@syncSetupSkipWithoutDrive": {
+    "description": "Button label to skip setup without enabling Google Drive backup"
+  },
+  "syncSetupContinueWithoutDrive": "Continue without Drive",
+  "@syncSetupContinueWithoutDrive": {
+    "description": "Button label to continue setup without enabling Google Drive backup"
+  },
+  "syncSetupEnableDriveAndCheck": "Enable Drive & Check",
+  "@syncSetupEnableDriveAndCheck": {
+    "description": "Button label to enable Google Drive backup and check for backups"
+  },
+  "syncSetupDefaultUserName": "User",
+  "@syncSetupDefaultUserName": {
+    "description": "Fallback display name when Google account has no display name"
+  },
+  "syncSetupSaveFailed": "Failed to save sync settings: {error}",
+  "@syncSetupSaveFailed": {
+    "description": "SnackBar error message when saving sync setup settings fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSetupCheckDriveFailed": "Could not check Drive backups: {error}",
+  "@syncSetupCheckDriveFailed": {
+    "description": "SnackBar error message when checking Drive backups fails during setup",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSetupCloseTooltip": "Close",
+  "@syncSetupCloseTooltip": {
+    "description": "Tooltip for closing the sync setup screen"
+  },
+  "syncSetupTitle": "Set up Backup & Sync",
+  "@syncSetupTitle": {
+    "description": "Main heading on the sync setup screen"
+  },
+  "syncSetupSubtitle": "Choose how you would like to keep your poems safe. You can change these anytime in Settings.",
+  "@syncSetupSubtitle": {
+    "description": "Subtitle on the sync setup screen"
+  },
+  "syncSetupCloudSyncTitle": "Heartry Cloud Sync",
+  "@syncSetupCloudSyncTitle": {
+    "description": "Option title for Heartry Cloud Sync"
+  },
+  "syncSetupCloudSyncSubtitle": "Sync poems, templates, and settings across devices. No Google Drive permission needed.",
+  "@syncSetupCloudSyncSubtitle": {
+    "description": "Option subtitle describing Heartry Cloud Sync"
+  },
+  "syncSetupDriveBackupTitle": "Google Drive Backup",
+  "@syncSetupDriveBackupTitle": {
+    "description": "Option title for Google Drive Backup"
+  },
+  "syncSetupDriveBackupOnboardingSubtitle": "Back up snapshots and restore previous work from your Google Drive. Will ask for Google Drive permission.",
+  "@syncSetupDriveBackupOnboardingSubtitle": {
+    "description": "Option subtitle for Google Drive Backup during onboarding"
+  },
+  "syncSetupDriveBackupSubtitle": "Back up snapshots to your Google Drive. Will ask for Google Drive permission.",
+  "@syncSetupDriveBackupSubtitle": {
+    "description": "Option subtitle for Google Drive Backup outside onboarding"
+  },
+  "syncSetupPrivacyPrefix": "By continuing you accept our ",
+  "@syncSetupPrivacyPrefix": {
+    "description": "Prefix text before the privacy statement link"
+  },
+  "syncSetupPrivacyStatement": "Privacy Statement",
+  "@syncSetupPrivacyStatement": {
+    "description": "Link text for the Privacy Statement"
+  },
+  "syncSetupContinueWithGoogle": "Continue with Google",
+  "@syncSetupContinueWithGoogle": {
+    "description": "Button label to sign in with Google and continue"
+  },
+  "syncSetupContinue": "Continue",
+  "@syncSetupContinue": {
+    "description": "Button label to continue setup"
+  },
+  "syncSetupSkipForNow": "Skip for now",
+  "@syncSetupSkipForNow": {
+    "description": "Button label to skip sync setup for now"
+  },
+  "syncSetupDriveRestoreBanner": "If you have previous poems backed up to Google Drive, select Google Drive Backup below to check and restore them.",
+  "@syncSetupDriveRestoreBanner": {
+    "description": "Banner message reminding returning users to select Google Drive Backup to restore"
+  },
+  "syncSetupNameDialogTitle": "What should we call you?",
+  "@syncSetupNameDialogTitle": {
+    "description": "Dialog title asking for the user's name during offline onboarding"
+  },
+  "syncSetupNameDialogHint": "You can enable Cloud Sync or Google Drive Backup anytime in Settings.",
+  "@syncSetupNameDialogHint": {
+    "description": "Helper text inside the name entry dialog"
+  },
+  "syncSetupNameLabel": "Name",
+  "@syncSetupNameLabel": {
+    "description": "Label for the name input field or preference row"
+  },
+  "syncSetupNamePlaceholder": "Your Name",
+  "@syncSetupNamePlaceholder": {
+    "description": "Hint text for the name input field"
+  },
+  "syncSetupNameRequired": "Please enter your name",
+  "@syncSetupNameRequired": {
+    "description": "Validation error when the name field is empty"
+  },
+  "syncCancel": "Cancel",
+  "@syncCancel": {
+    "description": "Cancel button label in sync and setup dialogs"
+  },
+  "syncSetupStartWriting": "Start Writing",
+  "@syncSetupStartWriting": {
+    "description": "Submit button label in the name entry dialog"
+  },
+  "syncSignOutDialogTitle": "Sign out of Heartry?",
+  "@syncSignOutDialogTitle": {
+    "description": "Confirmation dialog title when signing out"
+  },
+  "syncSignOutDialogBody": "Cloud sync and Google Drive backup will be stopped. Your local poems, templates, and preferences will stay on this device.",
+  "@syncSignOutDialogBody": {
+    "description": "Confirmation dialog body when signing out"
+  },
+  "syncSignOut": "Sign Out",
+  "@syncSignOut": {
+    "description": "Button label to sign out"
+  },
+  "syncCloudSyncFailedStayLocal": "Cloud sync failed. Unsynced changes stay on this device.",
+  "@syncCloudSyncFailedStayLocal": {
+    "description": "SnackBar message when cloud sync fails during sign-out"
+  },
+  "syncDriveBackupFailedStayLocal": "Drive backup failed. Unsynced changes stay on this device.",
+  "@syncDriveBackupFailedStayLocal": {
+    "description": "SnackBar message when Drive backup fails during sign-out"
+  },
+  "syncRemoveThisDeviceTitle": "Remove this device?",
+  "@syncRemoveThisDeviceTitle": {
+    "description": "Confirmation dialog title when revoking the current device"
+  },
+  "syncRemoveDeviceTitle": "Remove device?",
+  "@syncRemoveDeviceTitle": {
+    "description": "Confirmation dialog title when revoking another device"
+  },
+  "syncRemoveThisDeviceBody": "Removing \"{deviceName}\" will sign you out and disable sync on this device until you add it again. Your local poems and templates will stay on this device.",
+  "@syncRemoveThisDeviceBody": {
+    "description": "Confirmation dialog body when revoking the current device",
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRemoveDeviceBody": "Removing \"{deviceName}\" will disconnect it from your Heartry account and revoke its access.",
+  "@syncRemoveDeviceBody": {
+    "description": "Confirmation dialog body when revoking another device",
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRemoveAndSignOut": "Remove & Sign Out",
+  "@syncRemoveAndSignOut": {
+    "description": "Confirm button label when removing the current device"
+  },
+  "syncRemoveDevice": "Remove Device",
+  "@syncRemoveDevice": {
+    "description": "Confirm button label when removing another device"
+  },
+  "syncBackupInProgress": "Backup in progress...",
+  "@syncBackupInProgress": {
+    "description": "Title and subtitle shown while a Drive backup is running"
+  },
+  "syncPleaseDoNotCloseApp": "Please don''t close the app",
+  "@syncPleaseDoNotCloseApp": {
+    "description": "Warning text shown inside the backup progress dialog"
+  },
+  "syncBackupFailed": "Backup failed",
+  "@syncBackupFailed": {
+    "description": "SnackBar message shown when a manual Drive backup fails"
+  },
+  "syncScreenTitle": "Backup & Sync",
+  "@syncScreenTitle": {
+    "description": "Screen title for sync settings"
+  },
+  "syncSectionHeaderSync": "SYNC",
+  "@syncSectionHeaderSync": {
+    "description": "Section header for sign-in prompt when unauthenticated"
+  },
+  "syncSignInTitle": "Sign in with Google to enable Heartry Cloud Sync",
+  "@syncSignInTitle": {
+    "description": "ListTile title prompting Google sign-in"
+  },
+  "syncSignInSubtitle": "Keep your poems, bin, custom templates, profile, and theme synced across devices. One Heartry account per device.",
+  "@syncSignInSubtitle": {
+    "description": "ListTile subtitle explaining Heartry Cloud Sync"
+  },
+  "syncLastAccount": "Last account",
+  "@syncLastAccount": {
+    "description": "ListTile title showing the previously signed-in account"
+  },
+  "syncPrivacyPolicy": "Privacy Policy",
+  "@syncPrivacyPolicy": {
+    "description": "ListTile title for the Privacy Policy link"
+  },
+  "syncSectionHeaderAccount": "ACCOUNT",
+  "@syncSectionHeaderAccount": {
+    "description": "Section header for account details"
+  },
+  "syncSectionHeaderStatus": "SYNC STATUS",
+  "@syncSectionHeaderStatus": {
+    "description": "Section header for cloud sync status"
+  },
+  "syncStatusDisabled": "Disabled",
+  "@syncStatusDisabled": {
+    "description": "Sync status label when cloud sync is disabled"
+  },
+  "syncStatusNotSyncedYet": "Not synced yet",
+  "@syncStatusNotSyncedYet": {
+    "description": "Sync status label when no sync has completed yet"
+  },
+  "syncStatusUpToDate": "Up to date",
+  "@syncStatusUpToDate": {
+    "description": "Sync status label when synced and idle"
+  },
+  "syncStatusSyncing": "Syncing...",
+  "@syncStatusSyncing": {
+    "description": "Sync status label while actively syncing"
+  },
+  "syncEnableCloudSync": "Enable Heartry Cloud Sync",
+  "@syncEnableCloudSync": {
+    "description": "Switch title to toggle Heartry Cloud Sync"
+  },
+  "syncEnableCloudSyncOnSubtitle": "Sync poems, templates, and preferences across devices.",
+  "@syncEnableCloudSyncOnSubtitle": {
+    "description": "Switch subtitle when cloud sync is enabled"
+  },
+  "syncEnableCloudSyncOffSubtitle": "Cloud Sync is turned off on your account.",
+  "@syncEnableCloudSyncOffSubtitle": {
+    "description": "Switch subtitle when cloud sync is disabled"
+  },
+  "syncSetUpCloudSync": "Set up Cloud Sync",
+  "@syncSetUpCloudSync": {
+    "description": "ListTile title to open cloud sync setup"
+  },
+  "syncSetUpCloudSyncSubtitle": "Choose your Cloud Sync and Google Drive Backup preferences.",
+  "@syncSetUpCloudSyncSubtitle": {
+    "description": "ListTile subtitle for setting up cloud sync"
+  },
+  "syncConflictsBannerSubtitle": "Review both versions and choose which to keep.",
+  "@syncConflictsBannerSubtitle": {
+    "description": "Subtitle on the pending conflicts banner card"
+  },
+  "syncStatusLabel": "Status",
+  "@syncStatusLabel": {
+    "description": "ListTile title for current sync status"
+  },
+  "syncNowTooltip": "Sync Now",
+  "@syncNowTooltip": {
+    "description": "Tooltip for the sync now icon button"
+  },
+  "syncLastSyncedLabel": "Last Synced",
+  "@syncLastSyncedLabel": {
+    "description": "ListTile title for last synced timestamp"
+  },
+  "syncSectionHeaderDriveBackup": "GOOGLE DRIVE BACKUP",
+  "@syncSectionHeaderDriveBackup": {
+    "description": "Section header for Google Drive backup settings"
+  },
+  "syncEnableDriveBackup": "Enable Google Drive Backup",
+  "@syncEnableDriveBackup": {
+    "description": "Switch title to toggle Google Drive backup"
+  },
+  "syncDriveDisabledSubtitle": "Google Drive backups are disabled on all connected devices.",
+  "@syncDriveDisabledSubtitle": {
+    "description": "Subtitle when Drive backup is disabled"
+  },
+  "syncDriveLeaderThisDeviceSubtitle": "This device handles daily Google Drive backups.",
+  "@syncDriveLeaderThisDeviceSubtitle": {
+    "description": "Subtitle when current device is the backup leader"
+  },
+  "syncDriveLeaderOtherDeviceSubtitle": "Backups handled by {deviceName}.",
+  "@syncDriveLeaderOtherDeviceSubtitle": {
+    "description": "Subtitle when another device is the backup leader",
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDriveNoLeaderSubtitle": "No backup device selected.",
+  "@syncDriveNoLeaderSubtitle": {
+    "description": "Subtitle when no device is selected for Drive backups"
+  },
+  "syncBackupNow": "Backup Now",
+  "@syncBackupNow": {
+    "description": "ListTile title to trigger an immediate Drive backup"
+  },
+  "syncBackupNowSubtitle": "Backup your data to Google Drive immediately.",
+  "@syncBackupNowSubtitle": {
+    "description": "ListTile subtitle for manual Drive backup"
+  },
+  "syncLastBackupLabel": "Last Backup",
+  "@syncLastBackupLabel": {
+    "description": "ListTile title for last backup timestamp"
+  },
+  "syncNoBackupYet": "Have no backup yet.",
+  "@syncNoBackupYet": {
+    "description": "Text shown when no Drive backup has been made yet"
+  },
+  "syncLoading": "Loading...",
+  "@syncLoading": {
+    "description": "Generic loading text for backup status"
+  },
+  "syncUnavailable": "Unavailable",
+  "@syncUnavailable": {
+    "description": "Text shown when backup status cannot be loaded"
+  },
+  "syncSectionHeaderDevices": "CONNECTED DEVICES",
+  "@syncSectionHeaderDevices": {
+    "description": "Section header for connected devices list"
+  },
+  "syncDeviceThisDevice": "{deviceName} (This device)",
+  "@syncDeviceThisDevice": {
+    "description": "Label for the current device in the connected devices list",
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSetBackup": "Set Backup",
+  "@syncSetBackup": {
+    "description": "Button label to assign a device as the Drive backup leader"
+  },
+  "syncRemoveDeviceTooltip": "Remove device",
+  "@syncRemoveDeviceTooltip": {
+    "description": "Tooltip for the remove device icon button"
+  },
+  "syncDeviceLastSeen": "Last seen {date}",
+  "@syncDeviceLastSeen": {
+    "description": "Subtitle showing when a device was last seen",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDeviceBackupLeaderPrefix": "Drive Backup Device · {seen}",
+  "@syncDeviceBackupLeaderPrefix": {
+    "description": "Subtitle prefix for the Drive backup leader device",
+    "placeholders": {
+      "seen": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAccountSwitchDialogTitle": "Switch Heartry account?",
+  "@syncAccountSwitchDialogTitle": {
+    "description": "Dialog title when switching Heartry accounts"
+  },
+  "syncAccountSwitchEmails": "Current local account: {previousEmail}\nNew account: {newEmail}",
+  "@syncAccountSwitchEmails": {
+    "description": "Shows the previous and new account emails in the switch dialog",
+    "placeholders": {
+      "previousEmail": {
+        "type": "String"
+      },
+      "newEmail": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAccountSwitchAllSyncedBody": "All poems and templates are synced. Nothing will be migrated — switching will clear local data on this device and set up the new account.",
+  "@syncAccountSwitchAllSyncedBody": {
+    "description": "Account switch dialog body when all items are already synced"
+  },
+  "syncUnsyncedPoemCount": "{count, plural, =1{1 unsynced poem} other{{count} unsynced poems}}",
+  "@syncUnsyncedPoemCount": {
+    "description": "Pluralized count of unsynced poems",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUnsyncedTemplateCount": "{count, plural, =1{1 unsynced template} other{{count} unsynced templates}}",
+  "@syncUnsyncedTemplateCount": {
+    "description": "Pluralized count of unsynced templates",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncAccountSwitchUnsyncedBothBody": "{poems} and {templates} will be lost if you switch accounts. Nothing will be migrated.",
+  "@syncAccountSwitchUnsyncedBothBody": {
+    "description": "Warning when both poems and templates are unsynced before switching accounts",
+    "placeholders": {
+      "poems": {
+        "type": "String"
+      },
+      "templates": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAccountSwitchUnsyncedSingleBody": "{items} will be lost if you switch accounts. Nothing will be migrated.",
+  "@syncAccountSwitchUnsyncedSingleBody": {
+    "description": "Warning when either poems or templates are unsynced before switching accounts",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSeeDetails": "See details",
+  "@syncSeeDetails": {
+    "description": "Button label to view details of unsynced items"
+  },
+  "syncSwitchAndClearData": "Switch & Clear Data",
+  "@syncSwitchAndClearData": {
+    "description": "Confirm button label to switch accounts and clear local data"
+  },
+  "syncConflictsTitle": "Sync Conflicts",
+  "@syncConflictsTitle": {
+    "description": "AppBar title for the sync conflicts list screen"
+  },
+  "syncConflictsAllResolved": "All conflicts resolved!",
+  "@syncConflictsAllResolved": {
+    "description": "Empty state message when there are no pending sync conflicts"
+  },
+  "syncUntitledPoem": "Untitled Poem",
+  "@syncUntitledPoem": {
+    "description": "Fallback title for a poem without a title in sync conflict views"
+  },
+  "syncProfileAndThemePrefs": "Profile & Theme Preferences",
+  "@syncProfileAndThemePrefs": {
+    "description": "Title for a preferences sync conflict"
+  },
+  "syncConflictSubtitlePurged": "{entityLabel} · Purged from cloud · Detected {detectedDate}",
+  "@syncConflictSubtitlePurged": {
+    "description": "Subtitle for a conflict whose cloud copy was purged",
+    "placeholders": {
+      "entityLabel": {
+        "type": "String"
+      },
+      "detectedDate": {
+        "type": "String"
+      }
+    }
+  },
+  "syncConflictSubtitle": "{entityLabel} · Detected {detectedDate}",
+  "@syncConflictSubtitle": {
+    "description": "Subtitle for a pending sync conflict",
+    "placeholders": {
+      "entityLabel": {
+        "type": "String"
+      },
+      "detectedDate": {
+        "type": "String"
+      }
+    }
+  },
+  "syncResolveConflictError": "Could not resolve conflict. Please try again.",
+  "@syncResolveConflictError": {
+    "description": "SnackBar error message when resolving a conflict fails"
+  },
+  "syncResolveConflictTitle": "Resolve Sync Conflict",
+  "@syncResolveConflictTitle": {
+    "description": "AppBar title while loading or failing to load a sync conflict"
+  },
+  "syncFailedToLoadConflict": "Failed to load conflict: {error}",
+  "@syncFailedToLoadConflict": {
+    "description": "Error message when loading a sync conflict fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncConflictTitle": "Conflict",
+  "@syncConflictTitle": {
+    "description": "AppBar title when a requested conflict is not found"
+  },
+  "syncConflictNotFound": "Conflict not found",
+  "@syncConflictNotFound": {
+    "description": "Empty state when a requested conflict does not exist"
+  },
+  "syncBackToConflicts": "Back to Conflicts",
+  "@syncBackToConflicts": {
+    "description": "Button label to return to the conflicts list"
+  },
+  "syncEntityConflictTitle": "{entityLabel} Conflict",
+  "@syncEntityConflictTitle": {
+    "description": "AppBar title for a conflict with an invalid payload",
+    "placeholders": {
+      "entityLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "syncInvalidConflictPayload": "Unable to read conflict details because the stored payload is invalid.",
+  "@syncInvalidConflictPayload": {
+    "description": "Error text when stored conflict JSON payload cannot be decoded"
+  },
+  "syncResolveEntityConflictTitle": "Resolve {entityLabel} Conflict",
+  "@syncResolveEntityConflictTitle": {
+    "description": "AppBar title for resolving a specific entity conflict",
+    "placeholders": {
+      "entityLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPurgedCloudWarning": "This item was deleted and purged from the cloud after 30 days. You can restore your local copy as a new item or discard it.",
+  "@syncPurgedCloudWarning": {
+    "description": "Warning banner explaining that a conflict item was purged from the cloud"
+  },
+  "syncLocalVersionLabel": "Local Version (This Device)",
+  "@syncLocalVersionLabel": {
+    "description": "Heading for the local version card in conflict detail"
+  },
+  "syncCloudVersionLabel": "Cloud Version (Server)",
+  "@syncCloudVersionLabel": {
+    "description": "Heading for the cloud version card in conflict detail"
+  },
+  "syncDiscardLocal": "Discard local",
+  "@syncDiscardLocal": {
+    "description": "Action button to discard the local copy of a purged conflict"
+  },
+  "syncRestoreAsNew": "Restore as new",
+  "@syncRestoreAsNew": {
+    "description": "Action button to restore a local copy as a new item for a purged conflict"
+  },
+  "syncKeepLocal": "Keep Local",
+  "@syncKeepLocal": {
+    "description": "Action button to keep the local version in a conflict"
+  },
+  "syncKeepCloud": "Keep Cloud",
+  "@syncKeepCloud": {
+    "description": "Action button to keep the cloud version in a conflict"
+  },
+  "syncKeepBoth": "Keep Both",
+  "@syncKeepBoth": {
+    "description": "Action button to keep both versions in a conflict"
+  },
+  "syncPurgedItemCardBody": "This item was deleted and purged from the cloud after 30 days.",
+  "@syncPurgedItemCardBody": {
+    "description": "Placeholder text inside the cloud card for a purged conflict"
+  },
+  "syncUpdatedAt": "Updated {date}",
+  "@syncUpdatedAt": {
+    "description": "Timestamp label for when a conflict version was last updated",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPoemHardDeletedBadge": "Permanently deleted in this version",
+  "@syncPoemHardDeletedBadge": {
+    "description": "Status badge for a hard-deleted poem version"
+  },
+  "syncPoemSoftDeletedBadge": "Moved to bin in this version",
+  "@syncPoemSoftDeletedBadge": {
+    "description": "Status badge for a soft-deleted poem version"
+  },
+  "syncEmptyPoem": "(empty poem)",
+  "@syncEmptyPoem": {
+    "description": "Placeholder text when a poem body in conflict preview is empty"
+  },
+  "syncUntitledTemplate": "Untitled Template",
+  "@syncUntitledTemplate": {
+    "description": "Fallback title for a template without a name in conflict preview"
+  },
+  "syncTemplateDeletedBadge": "Deleted in this version",
+  "@syncTemplateDeletedBadge": {
+    "description": "Status badge for a deleted template version"
+  },
+  "syncDefaultChip": "Default",
+  "@syncDefaultChip": {
+    "description": "Chip label indicating a default template"
+  },
+  "syncTemplateStyleDiffersCounts": "Style differs ({countA} vs {countB} layers)",
+  "@syncTemplateStyleDiffersCounts": {
+    "description": "Label comparing layer counts between two template versions",
+    "placeholders": {
+      "countA": {
+        "type": "int"
+      },
+      "countB": {
+        "type": "int"
+      }
+    }
+  },
+  "syncTemplateStyleDiffersProps": "Style properties differ from the other version",
+  "@syncTemplateStyleDiffersProps": {
+    "description": "Label indicating template style properties differ"
+  },
+  "syncTemplateNoStyleData": "No style data available.",
+  "@syncTemplateNoStyleData": {
+    "description": "Summary text when template JSON style data is empty"
+  },
+  "syncTemplateCustomStyleData": "Custom style data present.",
+  "@syncTemplateCustomStyleData": {
+    "description": "Summary text when template JSON style data cannot be parsed"
+  },
+  "syncTemplateLayerCount": "{count, plural, =1{1 layer} other{{count} layers}}{typeText}",
+  "@syncTemplateLayerCount": {
+    "description": "Pluralized layer count summary for a template",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "typeText": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNotSetParen": "(not set)",
+  "@syncNotSetParen": {
+    "description": "Fallback text when a preference value like name is unset"
+  },
+  "syncPrefThemeLabel": "Theme",
+  "@syncPrefThemeLabel": {
+    "description": "Preference row label for theme"
+  },
+  "syncPrefAccentLabel": "Accent",
+  "@syncPrefAccentLabel": {
+    "description": "Preference row label for accent color"
+  },
+  "syncPrefAccentCustom": "Custom (#{hex})",
+  "@syncPrefAccentCustom": {
+    "description": "Label for a custom accent color hex code",
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPrefAccentDynamic": "Dynamic",
+  "@syncPrefAccentDynamic": {
+    "description": "Label for dynamic accent color"
+  },
+  "syncPrefProfilePhotoLabel": "Profile Photo",
+  "@syncPrefProfilePhotoLabel": {
+    "description": "Preference row label for profile photo"
+  },
+  "syncPrefPhotoSetDiffers": "Set (differs from other version)",
+  "@syncPrefPhotoSetDiffers": {
+    "description": "Status when profile photo is set and differs from the other version"
+  },
+  "syncPrefPhotoSet": "Set",
+  "@syncPrefPhotoSet": {
+    "description": "Status when profile photo is set"
+  },
+  "syncPrefPhotoRemoved": "Removed",
+  "@syncPrefPhotoRemoved": {
+    "description": "Status when profile photo was removed"
+  },
+  "syncPrefPhotoNotSet": "Not set",
+  "@syncPrefPhotoNotSet": {
+    "description": "Status when profile photo is not set"
+  },
+  "syncUnsyncedItemsTitle": "Unsynced Items",
+  "@syncUnsyncedItemsTitle": {
+    "description": "Screen title for unsynced items during account switch"
+  },
+  "syncUnsyncedItemsSubtitle": "These poems and templates are not synced to the cloud and will be lost if you switch accounts. Nothing will be migrated.",
+  "@syncUnsyncedItemsSubtitle": {
+    "description": "Explanatory text on the unsynced items screen"
+  },
+  "syncUnsyncedPoemsHeader": "POEMS ({count})",
+  "@syncUnsyncedPoemsHeader": {
+    "description": "Section header showing the number of unsynced poems",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUntitledPoemLower": "Untitled poem",
+  "@syncUntitledPoemLower": {
+    "description": "Fallback title for an untitled poem in the unsynced items list"
+  },
+  "syncUnsyncedTemplatesHeader": "TEMPLATES ({count})",
+  "@syncUnsyncedTemplatesHeader": {
+    "description": "Section header showing the number of unsynced templates",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUntitledTemplateLower": "Untitled template",
+  "@syncUntitledTemplateLower": {
+    "description": "Fallback title for an untitled template in the unsynced items list"
+  },
+  "syncAllPoemsTemplatesSynced": "All poems and templates are synced.",
+  "@syncAllPoemsTemplatesSynced": {
+    "description": "Empty state when there are no unsynced poems or templates"
+  }
+}

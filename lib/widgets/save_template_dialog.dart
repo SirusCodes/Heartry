@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../database/database.dart';
 import '../image_builder/core/image_layer.dart';
 import '../init_get_it.dart';
+import '../l10n/l10n_ext.dart';
 
 class SaveTemplateDialog extends StatefulWidget {
   final ImageLayer rootLayer;
@@ -28,15 +29,16 @@ class _SaveTemplateDialogState extends State<SaveTemplateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text("Save Custom Template"),
+      title: Text(l10n.commonSaveCustomTemplateTitle),
       content: TextField(
         controller: _controller,
-        decoration: const InputDecoration(labelText: "Template Name", hintText: "e.g., Cool Blur Vignette"),
+        decoration: InputDecoration(labelText: l10n.commonTemplateNameLabel, hintText: l10n.commonTemplateNameHint),
         autofocus: true,
       ),
       actions: [
-        TextButton(onPressed: () => context.pop(), child: const Text("Cancel")),
+        TextButton(onPressed: () => context.pop(), child: Text(l10n.commonCancel)),
         TextButton(
           onPressed: () async {
             final name = _controller.text.trim();
@@ -57,13 +59,12 @@ class _SaveTemplateDialogState extends State<SaveTemplateDialog> {
 
                 if (context.mounted) {
                   context.pop();
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('Template "$name" saved successfully!')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.commonTemplateSaved(name))));
                 }
               }
             }
           },
-          child: const Text("Save"),
+          child: Text(l10n.commonSave),
         ),
       ],
     );

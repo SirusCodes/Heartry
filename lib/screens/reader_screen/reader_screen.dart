@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../database/config.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../utils/share_helper.dart';
 import '../../utils/poem_utils.dart';
 import '../../widgets/c_screen_title.dart';
@@ -127,20 +128,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     if (_error) {
+      final l10n = context.l10n;
       return Scaffold(
-        appBar: AppBar(title: const Text("Error")),
+        appBar: AppBar(title: Text(l10n.readerErrorTitle)),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(Icons.error_outline_rounded, size: 80, color: Colors.red),
               const SizedBox(height: 16),
-              Text("Poem not found", style: Theme.of(context).textTheme.headlineSmall),
+              Text(l10n.readerPoemNotFound, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 24),
               ElevatedButton.icon(
                 onPressed: () => context.go(PoemScreen.routePath),
                 icon: const Icon(Icons.home_rounded),
-                label: const Text("Go back to home"),
+                label: Text(l10n.readerGoBackHome),
               ),
             ],
           ),
@@ -159,7 +161,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 24.0),
         child: ListView(
           children: [
-            CScreenTitle(title: model.title == "" ? "No title" : model.title),
+            CScreenTitle(title: model.title == "" ? context.l10n.readerNoTitle : model.title),
             if (model.createdAt != null || model.lastEdit != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 15.0),
@@ -192,10 +194,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   icon: const Icon(Icons.delete),
                   onPressed: () async {
                     final scaffoldMessenger = ScaffoldMessenger.of(context);
+                    final l10n = context.l10n;
 
                     final result = await locator<Database>().hardDeletePoems([model]);
 
-                    final String msg = result == 0 ? "Couldn't delete" : "Deleted";
+                    final String msg = result == 0 ? l10n.binDeleteFailed : l10n.binDeleted;
 
                     if (context.mounted) {
                       context.pop();
@@ -212,10 +215,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   icon: const Icon(Icons.restore),
                   onPressed: () async {
                     final scaffoldMessenger = ScaffoldMessenger.of(context);
+                    final l10n = context.l10n;
 
                     final result = await locator<Database>().restorePoems([model]);
 
-                    final String msg = result == 0 ? "Couldn't restore" : "Restored";
+                    final String msg = result == 0 ? l10n.readerRestoreFailed : l10n.readerRestored;
 
                     if (context.mounted) {
                       context.pop();
@@ -252,10 +256,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           final poet = ref.watch(configProvider).whenOrNull(data: (data) => data.name);
 
           return ShareOptionList(
-            onShareAsImage: () =>
-                ShareHelper.shareAsImage(context, title: model.title, poem: model.poemRich, poet: poet ?? "Unknown"),
-            onShareAsText: () =>
-                ShareHelper.shareAsText(title: model.title, poem: model.poemRich.toMarkdown(), poet: poet ?? "Unknown"),
+            onShareAsImage: () => ShareHelper.shareAsImage(
+              context,
+              title: model.title,
+              poem: model.poemRich,
+              poet: poet ?? context.l10n.poemsUnknownAuthor,
+            ),
+            onShareAsText: () => ShareHelper.shareAsText(
+              title: model.title,
+              poem: model.poemRich.toMarkdown(),
+              poet: poet ?? context.l10n.poemsUnknownAuthor,
+            ),
           );
         },
       ),

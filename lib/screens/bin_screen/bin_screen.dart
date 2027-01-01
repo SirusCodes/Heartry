@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../providers/list_grid_provider.dart';
 import '../../providers/stream_poem_provider.dart';
 import '../../widgets/constrained_width_container.dart';
@@ -69,7 +70,7 @@ class _DefaultAppBar extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            "Bin",
+            context.l10n.binTitle,
             style: Theme.of(context).textTheme.displaySmall!.copyWith(
               fontWeight: FontWeight.w600,
               fontFamily: "Caveat",
@@ -119,25 +120,26 @@ class _Toolbar extends ConsumerWidget {
 
   Future<void> _restore(BuildContext context, List<PoemModel> poems, WidgetRef ref) async {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
 
     await locator<Database>().restorePoems(poems);
 
-    scaffoldMessenger.showSnackBar(const SnackBar(content: Text("Restored from bin"), duration: Duration(seconds: 3)));
+    scaffoldMessenger.showSnackBar(
+      SnackBar(content: Text(l10n.binRestoredFromBin), duration: const Duration(seconds: 3)),
+    );
     ref.read(selectedPoemsProvider.notifier).clear();
   }
 
   void _showWarning(BuildContext context, List<PoemModel> selectedPoems, WidgetRef ref) {
+    final l10n = context.l10n;
     showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text("Do you really want to delete them permanently?"),
-        content: const Text(
-          "There would be no other way to get back your poems"
-          " once deleted permanently. Are you really sure?",
-        ),
+        title: Text(l10n.binDeletePermanentlyTitle),
+        content: Text(l10n.binDeletePermanentlyContent),
         actions: [
-          TextButton(onPressed: () => _delete(context, selectedPoems, ref), child: const Text("Yes")),
-          FilledButton(onPressed: () => context.pop(), child: const Text("No")),
+          TextButton(onPressed: () => _delete(context, selectedPoems, ref), child: Text(l10n.binYes)),
+          FilledButton(onPressed: () => context.pop(), child: Text(l10n.binNo)),
         ],
       ),
     );
@@ -146,10 +148,11 @@ class _Toolbar extends ConsumerWidget {
   Future<void> _delete(BuildContext context, List<PoemModel> selectedPoems, WidgetRef ref) async {
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
 
     final result = await locator<Database>().hardDeletePoems(selectedPoems);
 
-    final String msg = result == 0 ? "Couldn't delete" : "Deleted";
+    final String msg = result == 0 ? l10n.binDeleteFailed : l10n.binDeleted;
 
     navigator.pop();
     scaffoldMessenger.showSnackBar(SnackBar(content: Text(msg), duration: Duration(seconds: 3)));
@@ -170,7 +173,7 @@ class _CBody extends ConsumerWidget {
     return poems.when(
       data: (poems) {
         if (poems.isEmpty) {
-          return Center(child: Text("No poems in bin", style: Theme.of(context).textTheme.bodyLarge));
+          return Center(child: Text(context.l10n.binEmptyState, style: Theme.of(context).textTheme.bodyLarge));
         }
         return _PoemsLayout(
           isGrid: isGrid,

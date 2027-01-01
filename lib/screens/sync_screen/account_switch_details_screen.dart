@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/constrained_width_container.dart';
 import '../../widgets/only_back_button_bottom_app_bar.dart';
@@ -22,6 +23,7 @@ class AccountSwitchDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     return Scaffold(
@@ -29,41 +31,38 @@ class AccountSwitchDetailsScreen extends StatelessWidget {
         child: ConstrainedWidthContainer(
           child: ListView(
             children: [
-              const CScreenTitle(title: 'Unsynced Items'),
+              CScreenTitle(title: l10n.syncUnsyncedItemsTitle),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Text(
-                  'These poems and templates are not synced to the cloud and will be lost if you switch accounts. Nothing will be migrated.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
+                child: Text(l10n.syncUnsyncedItemsSubtitle, style: Theme.of(context).textTheme.bodyMedium),
               ),
               if (poemTitles.isNotEmpty)
                 BaseInfoWidget(
-                  title: 'POEMS (${poemTitles.length})',
+                  title: l10n.syncUnsyncedPoemsHeader(poemTitles.length),
                   children: [
                     for (final title in poemTitles)
                       ListTile(
                         leading: const Icon(Icons.article_outlined),
-                        title: Text(title.trim().isEmpty ? 'Untitled poem' : title),
+                        title: Text(title.trim().isEmpty ? l10n.syncUntitledPoemLower : title),
                       ),
                   ],
                 ),
               if (poemTitles.isNotEmpty && templateTitles.isNotEmpty) const SizedBox(height: 8),
               if (templateTitles.isNotEmpty)
                 BaseInfoWidget(
-                  title: 'TEMPLATES (${templateTitles.length})',
+                  title: l10n.syncUnsyncedTemplatesHeader(templateTitles.length),
                   children: [
                     for (final title in templateTitles)
                       ListTile(
                         leading: const Icon(Icons.style_outlined),
-                        title: Text(title.trim().isEmpty ? 'Untitled template' : title),
+                        title: Text(title.trim().isEmpty ? l10n.syncUntitledTemplateLower : title),
                       ),
                   ],
                 ),
               if (poemTitles.isEmpty && templateTitles.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: Text('All poems and templates are synced.')),
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(child: Text(l10n.syncAllPoemsTemplatesSynced)),
                 ),
             ],
           ),

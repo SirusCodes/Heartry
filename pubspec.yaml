@@ -65,7 +65,10 @@ dependencies:
   device_info_plus: ^13.3.0
   android_id: ^1.0.0
   flutter_image_compress: ^2.5.2
+  flutter_localizations:
+    sdk: flutter
 
+  cupertino_ui: any
 dev_dependencies:
   sentry_dart_plugin: ^3.2.0
   flutter_test:
@@ -86,6 +89,7 @@ dev_dependencies:
   plugin_platform_interface: any
   bloc_test: ^10.0.2
 flutter:
+  generate: true
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.

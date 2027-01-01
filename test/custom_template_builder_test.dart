@@ -3,7 +3,10 @@ import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heartry/image_builder/core/image_controller.dart';
 import 'package:heartry/image_builder/core/image_layer.dart';
+import 'package:heartry/l10n/app_localizations.dart';
 import 'package:heartry/screens/image_screen/custom_template_builder.dart';
+
+import 'helpers/l10n_test_wrapper.dart';
 
 Map<String, dynamic> buildLegacyTemplateJson({
   required String backgroundType,
@@ -54,6 +57,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {
             final controller = ImageController(
@@ -101,6 +106,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {
             final controller = ImageController(

@@ -10,11 +10,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../database/config.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/constrained_width_container.dart';
 import '../../widgets/only_back_button_bottom_app_bar.dart';
-
-const String noNameError = "Please enter your name...";
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -44,6 +43,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isIOS = theme.platform == TargetPlatform.iOS;
     final isAndroid = theme.platform == TargetPlatform.android;
@@ -57,7 +57,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           final name = _nameController.text;
           if (name.isEmpty) {
             ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text(noNameError), duration: Duration(seconds: 3)));
+                .showSnackBar(SnackBar(content: Text(l10n.profileNoNameError), duration: const Duration(seconds: 3)));
             return;
           }
           if (_name != _nameController.text) ref.read(configProvider.notifier).name = _nameController.text;
@@ -68,9 +68,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: ConstrainedWidthContainer(
             child: Column(
               children: <Widget>[
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: CScreenTitle(title: "Profile"),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: CScreenTitle(title: l10n.profileTitle),
                 ),
                 Consumer(
                   builder: (context, ref, child) {
@@ -117,12 +117,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   child: TextFormField(
                     autovalidateMode: AutovalidateMode.always,
                     validator: (value) {
-                      if (value == null || value.isEmpty) return noNameError;
+                      if (value == null || value.isEmpty) return l10n.profileNoNameError;
                       return null;
                     },
                     controller: _nameController,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: "Name", border: OutlineInputBorder()),
+                    decoration: InputDecoration(labelText: l10n.profileNameLabel, border: const OutlineInputBorder()),
                   ),
                 ),
               ],
@@ -173,6 +173,7 @@ class _ProfileUpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return SimpleDialog(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
       children: [
@@ -180,13 +181,13 @@ class _ProfileUpdateDialog extends StatelessWidget {
           context,
           onPressed: () => _updateImage(context, ImageSource.gallery),
           icon: const Icon(Icons.photo_library),
-          text: "Add from gallery",
+          text: l10n.profileAddFromGallery,
         ),
         _buildDialogButton(
           context,
           onPressed: () => _updateImage(context, ImageSource.camera),
           icon: const Icon(Icons.camera_alt),
-          text: "Capture from camera",
+          text: l10n.profileCaptureFromCamera,
         ),
         Consumer(
           builder: (context, ref, child) {
@@ -202,7 +203,7 @@ class _ProfileUpdateDialog extends StatelessWidget {
                           context.pop();
                         },
                         icon: const Icon(Icons.remove_circle),
-                        text: "Remove profile",
+                        text: l10n.profileRemove,
                       );
                     return const SizedBox.shrink();
                   },
@@ -228,6 +229,7 @@ class _ProfileUpdateDialog extends StatelessWidget {
   }
 
   Future<void> _updateImage(BuildContext context, ImageSource source) async {
+    final l10n = context.l10n;
     final navigator = Navigator.of(context);
     final picker = ImagePicker();
     final scaffoldMessenger = ScaffoldMessenger.of(context);
@@ -237,7 +239,7 @@ class _ProfileUpdateDialog extends StatelessWidget {
       navigator.pop(pickedImage);
     } on PlatformException {
       scaffoldMessenger.showSnackBar(
-        const SnackBar(content: Text("Permission denied"), duration: Duration(seconds: 3)),
+        SnackBar(content: Text(l10n.profilePermissionDenied), duration: const Duration(seconds: 3)),
       );
     }
   }

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../database/database.dart';
+import '../l10n/l10n_ext.dart';
 
 class PoemDateText extends StatelessWidget {
   const PoemDateText({super.key, required this.model, this.includeTime = false, this.style, this.textAlign});
@@ -16,7 +16,7 @@ class PoemDateText extends StatelessWidget {
     final date = model.createdAt ?? model.lastEdit;
     if (date == null) return const SizedBox.shrink();
 
-    final formatter = includeTime ? DateFormat.yMMMd().add_jm() : DateFormat.yMMMd();
+    final formatter = context.dateFormatYMMMd(includeTime: includeTime);
 
     final defaultStyle = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: Theme.of(context).colorScheme.outline);

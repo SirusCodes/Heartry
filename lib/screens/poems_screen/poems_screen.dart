@@ -19,6 +19,7 @@ import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../cubits/sync_engine/sync_engine_state.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../utils/poem_utils.dart';
 import '../../utils/app_logger.dart';
 
@@ -101,6 +102,7 @@ class _PoemScreenState extends ConsumerState<PoemScreen> {
     final syncEngineCubit = context.read<SyncEngineCubit>();
     final configNotifier = ref.read(configProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     var shouldEnableSync = false;
     var shouldNavigateToSetup = false;
 
@@ -133,7 +135,7 @@ class _PoemScreenState extends ConsumerState<PoemScreen> {
       } catch (e, st) {
         AppLogger.instance.error('Failed to enable cloud sync', error: e, stackTrace: st);
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-        messenger.showSnackBar(SnackBar(content: Text('Could not enable Cloud Sync: $e')));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.poemsEnableCloudSyncError(e.toString()))));
       }
     } else if (shouldNavigateToSetup && ModalRoute.of(context)?.isCurrent == true) {
       unawaited(context.push(SyncSetupScreen.routePath));
@@ -247,7 +249,10 @@ class _ChangelogDialog extends StatelessWidget {
                     );
                     return Column(
                       children: [
-                        Text("Changelogs", style: textTheme.headlineMedium?.copyWith(color: onSurface)),
+                        Text(
+                          context.l10n.poemsChangelogsTitle,
+                          style: textTheme.headlineMedium?.copyWith(color: onSurface),
+                        ),
                         const Divider(),
                         Expanded(
                           child: Markdown(data: value, styleSheet: markdownStyle),
@@ -258,13 +263,13 @@ class _ChangelogDialog extends StatelessWidget {
                   error: (Object error, StackTrace stackTrace) => Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text("Cannot fetch changelogs"),
+                      Text(context.l10n.poemsChangelogsFetchError),
                       ElevatedButton(
                         onPressed: () {
                           const githubChangelogUrl = "https://github.com/SirusCodes/Heartry/blob/main/CHANGELOG.md";
-                          context.safeLaunchURL(githubChangelogUrl, name: "Changelogs");
+                          context.safeLaunchURL(githubChangelogUrl, name: context.l10n.poemsChangelogsTitle);
                         },
-                        child: const Text("Open changelogs in browser"),
+                        child: Text(context.l10n.poemsOpenChangelogsInBrowser),
                       ),
                     ],
                   ),
@@ -280,14 +285,14 @@ class _ChangelogDialog extends StatelessWidget {
             overflowAlignment: OverflowBarAlignment.end,
             overflowSpacing: 8,
             children: [
-              TextButton(onPressed: () => context.pop(), child: const Text("Close")),
+              TextButton(onPressed: () => context.pop(), child: Text(context.l10n.poemsClose)),
               FilledButton(
                 onPressed: () => context.safeLaunchURL(
                   "https://www.reddit.com/r/Heartry/",
                   name: "Reddit Community",
                   mode: LaunchMode.externalApplication,
                 ),
-                child: const Text("Join Reddit Community"),
+                child: Text(context.l10n.poemsJoinRedditCommunity),
               ),
             ],
           ),
@@ -334,7 +339,7 @@ class _DefaultAppBar extends ConsumerWidget {
               throw Exception("Test crash");
             },
             child: Text(
-              "Heartry",
+              context.l10n.appTitle,
               style: Theme.of(context).textTheme.displaySmall!.copyWith(
                 fontWeight: FontWeight.w600,
                 fontFamily: "Caveat",
@@ -351,7 +356,7 @@ class _DefaultAppBar extends ConsumerWidget {
               }
               final colorScheme = Theme.of(context).colorScheme;
               return IconButton(
-                tooltip: '${syncState.conflictCount} sync conflict(s)',
+                tooltip: context.l10n.poemsSyncConflictsTooltip(syncState.conflictCount),
                 onPressed: () => context.push(SyncConflictsScreen.routePath),
                 icon: Badge.count(
                   count: syncState.conflictCount,
@@ -426,10 +431,17 @@ class _Toolbar extends ConsumerWidget {
                   .whenOrNull(data: (data) => data.name);
 
           return ShareOptionList(
-            onShareAsImage: () =>
-                ShareHelper.shareAsImage(context, title: poem.title, poem: poem.poemRich, poet: poet ?? "Unknown"),
-            onShareAsText: () =>
-                ShareHelper.shareAsText(title: poem.title, poem: poem.poemRich.toMarkdown(), poet: poet ?? "Unknown"),
+            onShareAsImage: () => ShareHelper.shareAsImage(
+              context,
+              title: poem.title,
+              poem: poem.poemRich,
+              poet: poet ?? context.l10n.poemsUnknownAuthor,
+            ),
+            onShareAsText: () => ShareHelper.shareAsText(
+              title: poem.title,
+              poem: poem.poemRich.toMarkdown(),
+              poet: poet ?? context.l10n.poemsUnknownAuthor,
+            ),
           );
         },
       ),
@@ -442,10 +454,11 @@ class _Toolbar extends ConsumerWidget {
 
   Future<void> _moveToBin(BuildContext context, List<PoemModel> selectedPoems, WidgetRef ref) async {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
 
     final result = await locator<Database>().softDeletePoems(selectedPoems);
 
-    final String msg = result == 0 ? "Couldn't move to bin" : "Moved to bin";
+    final String msg = result == 0 ? l10n.poemsMoveToBinFailed : l10n.poemsMovedToBin;
 
     registerDeleteBinWorkmanager();
 
@@ -529,7 +542,11 @@ class _CBody extends ConsumerWidget {
               children: [
                 const Text("🥺", style: TextStyle(fontSize: 100)),
                 const SizedBox(height: 10),
-                Text("No poems yet...", style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+                Text(
+                  context.l10n.poemsEmptyState,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                  textAlign: TextAlign.center,
+                ),
               ],
             ),
           );
@@ -629,14 +646,13 @@ class _SyncSetupPromptSheet extends StatelessWidget {
                 Icon(Icons.cloud_sync_outlined, size: 48, color: colorScheme.primary),
                 const SizedBox(height: 16),
                 Text(
-                  'Back up & sync your poems',
+                  context.l10n.poemsSyncPromptTitle,
                   style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in with Google to set up Heartry Cloud Sync or Google Drive Backup. '
-                  'Google Drive permission is only requested if you choose Drive Backup.',
+                  context.l10n.poemsSyncPromptDescription,
                   style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                   textAlign: TextAlign.center,
                 ),
@@ -653,10 +669,10 @@ class _SyncSetupPromptSheet extends StatelessWidget {
                   onPressed: isLoading ? null : onContinueWithGoogle,
                   child: isLoading
                       ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Continue with Google'),
+                      : Text(context.l10n.poemsContinueWithGoogle),
                 ),
                 const SizedBox(height: 8),
-                TextButton(onPressed: isLoading ? null : onNotNow, child: const Text('Not now')),
+                TextButton(onPressed: isLoading ? null : onNotNow, child: Text(context.l10n.poemsNotNow)),
               ],
             ),
           ),

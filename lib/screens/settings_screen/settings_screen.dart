@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../cubits/sync_engine/sync_engine_state.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/constrained_width_container.dart';
 import '../../widgets/only_back_button_bottom_app_bar.dart';
@@ -12,7 +13,6 @@ import '../profile_screen/profile_screen.dart';
 import '../personalize_theme/personalize_theme.dart';
 import '../bin_screen/bin_screen.dart';
 import '../about_screen/about_screen.dart';
-import '../sync_screen/sync_screen_helpers.dart';
 import '../sync_screen/sync_settings_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -22,6 +22,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     return Scaffold(
@@ -29,28 +30,29 @@ class SettingsScreen extends StatelessWidget {
         child: ConstrainedWidthContainer(
           child: ListView(
             children: [
-              const CScreenTitle(title: "Settings"),
+              CScreenTitle(title: l10n.settingsTitle),
               ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.person)),
-                title: const Text("Profile"),
-                subtitle: const Text("Name and picture"),
+                title: Text(l10n.settingsProfileTitle),
+                subtitle: Text(l10n.settingsProfileSubtitle),
                 onTap: () => context.push(ProfileScreen.routePath),
               ),
               ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.palette)),
-                title: const Text("Personalize"),
-                subtitle: const Text("Theme and defaults"),
+                title: Text(l10n.settingsPersonalizeTitle),
+                subtitle: Text(l10n.settingsPersonalizeSubtitle),
                 onTap: () => context.push(PersonalizeScreen.routePath),
               ),
+              // TODO: Add a top-level Language setting here once more languages are added.
               BlocBuilder<SyncEngineCubit, SyncEngineState>(
                 builder: (context, syncState) {
                   return ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.cloud_sync)),
-                    title: const Text("Backup & Sync"),
+                    title: Text(l10n.settingsBackupSyncTitle),
                     subtitle: Text(
                       syncState.conflictCount > 0
-                          ? "${formatConflictCount(syncState.conflictCount)} to resolve"
-                          : "Cloud sync and Google Drive backup",
+                          ? l10n.conflictsToResolve(syncState.conflictCount)
+                          : l10n.settingsBackupSyncSubtitle,
                     ),
                     trailing: syncState.conflictCount > 0 ? Badge.count(count: syncState.conflictCount) : null,
                     onTap: () => context.push(SyncSettingsScreen.routePath),
@@ -59,14 +61,14 @@ class SettingsScreen extends StatelessWidget {
               ),
               ListTile(
                 leading: const CircleAvatar(child: Icon(Symbols.delete_rounded)),
-                title: const Text("Bin"),
-                subtitle: const Text("Restore from bin or delete permanently"),
+                title: Text(l10n.settingsBinTitle),
+                subtitle: Text(l10n.settingsBinSubtitle),
                 onTap: () => context.push(BinScreen.routePath),
               ),
               ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.info)),
-                title: const Text("About"),
-                subtitle: const Text("App info and development"),
+                title: Text(l10n.settingsAboutTitle),
+                subtitle: Text(l10n.settingsAboutSubtitle),
                 onTap: () => context.push(AboutScreen.routePath),
               ),
             ],

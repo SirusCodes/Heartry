@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../database/queries/sync_queries.dart';
 import '../../init_get_it.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/auth_service.dart';
 
 /// Safely decodes a JSON object string, returning `null` if invalid or not a map.
@@ -19,14 +21,11 @@ Map<String, dynamic>? tryDecodeJsonMap(String raw) {
   return null;
 }
 
-/// Formats a conflict count with proper singular/plural wording.
-String formatConflictCount(int count) => '$count ${count == 1 ? 'conflict' : 'conflicts'}';
-
-/// Maps a sync entity type identifier to a user-facing label.
-String formatEntityTypeLabel(String entityType) => switch (entityType) {
-  'poem' => 'Poem',
-  'template' => 'Template',
-  'prefs' => 'Preferences',
+/// Maps a sync entity type identifier to a user-facing localized label.
+String formatEntityTypeLabel(String entityType, AppLocalizations l10n) => switch (entityType) {
+  SyncEntityTypes.poem => l10n.entityTypePoem,
+  SyncEntityTypes.template => l10n.entityTypeTemplate,
+  SyncEntityTypes.prefs => l10n.entityTypePreferences,
   _ => entityType,
 };
 
@@ -50,6 +49,7 @@ class DrivePermissionResult {
 /// Requests Google Drive backup permission and displays a SnackBar on failure.
 Future<DrivePermissionResult> requestDrivePermissionWithSnackBar({
   required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
   bool Function()? isMounted,
 }) async {
   try {
@@ -57,7 +57,7 @@ Future<DrivePermissionResult> requestDrivePermissionWithSnackBar({
     return DrivePermissionResult(granted: true, email: account?.email);
   } catch (e) {
     if (isMounted?.call() ?? true) {
-      showSyncSnackBar(messenger, 'Drive backup permission was not granted: $e');
+      showSyncSnackBar(messenger, l10n.drivePermissionDenied(e.toString()));
     }
     return const DrivePermissionResult(granted: false);
   }

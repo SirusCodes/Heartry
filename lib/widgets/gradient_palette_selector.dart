@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n_ext.dart';
 import '../utils/color_helper.dart';
 import 'color_picker_dialog.dart';
 
@@ -11,6 +12,7 @@ class GradientPaletteSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return SizedBox(
@@ -21,7 +23,7 @@ class GradientPaletteSelector extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              const Text("Customize Gradient", style: TextStyle(fontSize: 18)),
+              Text(l10n.commonCustomizeGradient, style: const TextStyle(fontSize: 18)),
               IconButton(
                 onPressed: () => showColorPicker(
                   context: context,

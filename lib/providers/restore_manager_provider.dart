@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/backup_model/backup_model.dart';
 import '../utils/app_logger.dart';
 import 'backup_restore_manager_provider.dart';
@@ -94,21 +95,21 @@ class RestoreManagerProvider extends Notifier<RestoreState> {
 sealed class RestoreState {
   const RestoreState();
 
-  String get message;
+  String localizedMessage(AppLocalizations l10n, String localeTag);
 }
 
 class IdleRestoreState extends RestoreState {
   const IdleRestoreState();
 
   @override
-  String get message => "Would you like to restore a backup?";
+  String localizedMessage(AppLocalizations l10n, String localeTag) => l10n.restoreIdleMessage;
 }
 
 class SearchingBackupRestoreState extends RestoreState {
   const SearchingBackupRestoreState();
 
   @override
-  String get message => "Searching for backups...";
+  String localizedMessage(AppLocalizations l10n, String localeTag) => l10n.restoreSearchingMessage;
 }
 
 class FoundBackupsRestoreState extends RestoreState {
@@ -118,7 +119,7 @@ class FoundBackupsRestoreState extends RestoreState {
   final String? selectedBackupId;
 
   @override
-  String get message => "Found ${backups.length} available backup(s)";
+  String localizedMessage(AppLocalizations l10n, String localeTag) => l10n.restoreFoundBackups(backups.length);
 }
 
 class PreviewBackupRestoreState extends RestoreState {
@@ -137,28 +138,29 @@ class PreviewBackupRestoreState extends RestoreState {
   final Object? error;
 
   @override
-  String get message => "Backup preview for ${DateFormat.yMMMEd().format(dateTime)}";
+  String localizedMessage(AppLocalizations l10n, String localeTag) =>
+      l10n.restorePreviewMessage(DateFormat.yMMMEd(localeTag).format(dateTime));
 }
 
 class NotFoundBackupRestoreState extends RestoreState {
   const NotFoundBackupRestoreState();
 
   @override
-  String get message => "No backups found";
+  String localizedMessage(AppLocalizations l10n, String localeTag) => l10n.restoreNotFoundMessage;
 }
 
 class RestoringRestoreState extends RestoreState {
   const RestoringRestoreState();
 
   @override
-  String get message => "Restoring...";
+  String localizedMessage(AppLocalizations l10n, String localeTag) => l10n.restoreRestoringMessage;
 }
 
 class SuccessRestoreState extends RestoreState {
   const SuccessRestoreState();
 
   @override
-  String get message => "Restored successfully";
+  String localizedMessage(AppLocalizations l10n, String localeTag) => l10n.restoreSuccessMessage;
 }
 
 class ErrorRestoreState extends RestoreState {
@@ -167,5 +169,5 @@ class ErrorRestoreState extends RestoreState {
   final Object error;
 
   @override
-  String get message => "Error: $error";
+  String localizedMessage(AppLocalizations l10n, String localeTag) => l10n.restoreErrorMessage(error.toString());
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/only_back_button_bottom_app_bar.dart';
 import '../../utils/app_logger.dart';
@@ -16,11 +17,12 @@ class ShareImagesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            const SliverToBoxAdapter(child: CScreenTitle(title: "Share Images")),
+            SliverToBoxAdapter(child: CScreenTitle(title: l10n.shareImagesTitle)),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(15, 0, 15, 15),
               sliver: SliverGrid.count(
@@ -38,7 +40,7 @@ class ShareImagesScreen extends StatelessWidget {
                             AppLogger.instance.error('Failed to share image', error: e, stackTrace: st);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context)
-                                  .showSnackBar(SnackBar(content: Text("Sharing failed: ${e.toString()}")));
+                                  .showSnackBar(SnackBar(content: Text(l10n.imageShareFailed(e.toString()))));
                             }
 
                             rethrow;

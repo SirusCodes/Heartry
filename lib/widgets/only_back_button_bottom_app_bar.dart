@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/l10n_ext.dart';
+
 class OnlyBackButtonBottomAppBar extends StatelessWidget {
   const OnlyBackButtonBottomAppBar({super.key});
 
@@ -14,6 +16,7 @@ class OnlyBackButtonBottomAppBar extends StatelessWidget {
       child: Row(
         children: <Widget>[
           IconButton(
+            tooltip: context.l10n.commonBack,
             icon: const Icon(Icons.arrow_back_ios),
             onPressed: () {
               context.pop();

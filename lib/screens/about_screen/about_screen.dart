@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../widgets/c_screen_title.dart';
 import '../../widgets/constrained_width_container.dart';
 import '../../widgets/only_back_button_bottom_app_bar.dart';
@@ -14,17 +15,18 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     return Scaffold(
       body: SafeArea(
         child: ConstrainedWidthContainer(
           child: ListView(
-            children: const <Widget>[
-              CScreenTitle(title: "About"),
-              Contributors(),
-              SupportDevelopment(),
-              Others(),
+            children: <Widget>[
+              CScreenTitle(title: l10n.aboutTitle),
+              const Contributors(),
+              const SupportDevelopment(),
+              const Others(),
             ],
           ),
         ),

@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:heartry/cubits/sync_engine/sync_engine_cubit.dart';
 import 'package:heartry/database/database.dart';
 import 'package:heartry/init_get_it.dart';
+import 'package:heartry/l10n/app_localizations.dart';
 import 'package:heartry/screens/sync_screen/sync_conflict_detail_screen.dart';
 import 'package:heartry/screens/sync_screen/sync_conflicts_screen.dart';
 import 'package:heartry/services/asset_sync_service.dart';
@@ -18,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_sync_service.dart';
+import 'helpers/l10n_test_wrapper.dart';
 
 Future<void> _waitForConflictCount(SyncEngineCubit cubit, int expected) async {
   if (cubit.state.conflictCount == expected) return;
@@ -111,7 +113,11 @@ void main() {
     await tester.pumpWidget(
       BlocProvider.value(
         value: cubit,
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

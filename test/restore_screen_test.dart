@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:heartry/database/config.dart';
 import 'package:heartry/database/database.dart';
+import 'package:heartry/l10n/app_localizations.dart';
 import 'package:heartry/models/backup_model/backup_model.dart';
 import 'package:heartry/providers/backup_restore_manager_provider.dart';
 import 'package:heartry/screens/poems_screen/poems_screen.dart';
@@ -13,6 +14,7 @@ import 'package:heartry/screens/restore_screen/restore_preview_screen.dart';
 import 'package:heartry/screens/restore_screen/restore_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/l10n_test_wrapper.dart';
 import 'restore_manager_test.dart';
 
 GoRouter _createTestRouter({String initialLocation = RestoreScreen.routePath}) {
@@ -37,7 +39,15 @@ void main() {
 
   group('Multi-screen Restore Flow Tests', () {
     testWidgets('Renders idle state on initial RestoreScreen', (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: RestoreScreen())));
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RestoreScreen(),
+          ),
+        ),
+      );
 
       expect(find.text('Would you like to restore a backup?'), findsOneWidget);
       expect(find.text('Check backups'), findsOneWidget);
@@ -52,7 +62,11 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)],
-          child: MaterialApp.router(routerConfig: testRouter),
+          child: MaterialApp.router(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: testRouter,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -91,7 +105,11 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [backupRestoreManagerProvider.overrideWithValue(fakeManager)],
-          child: MaterialApp.router(routerConfig: testRouter),
+          child: MaterialApp.router(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: testRouter,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -140,7 +158,11 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp.router(routerConfig: testRouter),
+          child: MaterialApp.router(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: testRouter,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -193,7 +215,11 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp.router(routerConfig: testRouter),
+          child: MaterialApp.router(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: testRouter,
+          ),
         ),
       );
       await tester.pumpAndSettle();

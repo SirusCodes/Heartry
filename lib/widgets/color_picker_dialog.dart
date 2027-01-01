@@ -1,6 +1,8 @@
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n_ext.dart';
+
 typedef OkResponseColorPicker = void Function(Color selectedColor, bool dynamicColorStatus);
 
 void showColorPickerWithDynamic({
@@ -39,6 +41,7 @@ class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -48,7 +51,7 @@ class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
             children: [
               Switch(value: isDynamic, onChanged: (_) => setState(() => isDynamic = !isDynamic)),
               const SizedBox(width: 8),
-              const Text("Use Dynamic theme"),
+              Text(l10n.commonUseDynamicTheme),
             ],
           ),
         ),
@@ -62,7 +65,7 @@ class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
             spacing: 5,
             runSpacing: 5,
             enableShadesSelection: false,
-            heading: const Text('Select color'),
+            heading: Text(l10n.commonSelectColor),
             pickersEnabled: const <ColorPickerType, bool>{ColorPickerType.primary: false},
           ),
         Padding(
@@ -70,7 +73,7 @@ class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
               TextButton(
                 onPressed: isDynamic || selectedColor != null
                     ? () {
@@ -78,7 +81,7 @@ class _ColorPickerWithDynamicState extends State<_ColorPickerWithDynamic> {
                         Navigator.of(context).pop();
                       }
                     : null,
-                child: const Text("Ok"),
+                child: Text(l10n.commonOk),
               ),
             ],
           ),
@@ -122,6 +125,7 @@ class _ColorPaletteSelectorState extends State<ColorPaletteSelector> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -134,8 +138,8 @@ class _ColorPaletteSelectorState extends State<ColorPaletteSelector> {
           spacing: 5,
           runSpacing: 5,
           enableTonalPalette: true,
-          subheading: const Text('Select color shade'),
-          tonalSubheading: const Text('Select tonal shade'),
+          subheading: Text(l10n.commonSelectColorShade),
+          tonalSubheading: Text(l10n.commonSelectTonalShade),
           pickersEnabled: const <ColorPickerType, bool>{
             ColorPickerType.both: true,
             ColorPickerType.primary: false,
@@ -149,13 +153,13 @@ class _ColorPaletteSelectorState extends State<ColorPaletteSelector> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
               TextButton(
                 onPressed: () {
                   if (selectedColor != null) widget.onColorSelected(selectedColor!);
                   Navigator.of(context).pop();
                 },
-                child: const Text("Ok"),
+                child: Text(l10n.commonOk),
               ),
             ],
           ),

@@ -22,7 +22,7 @@ class BaseInfoWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 15.0, left: 15.0),
+              padding: const EdgeInsetsDirectional.only(top: 15.0, start: 15.0),
               child: Text(
                 title,
                 style: theme.textTheme.bodyMedium!.copyWith(color: theme.colorScheme.secondary),

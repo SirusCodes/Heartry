@@ -18,6 +18,7 @@ import '../../image_builder/widgets/editing_option.dart';
 import '../../image_builder/widgets/page_details.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../utils/app_logger.dart';
 import '../../widgets/save_template_dialog.dart';
 import 'custom_template_creator.dart';
@@ -93,6 +94,7 @@ class _ImageScreenState extends State<ImageScreen> {
   }
 
   Future<void> _saveExistingTemplate(ImageLayer rootLayer) async {
+    final l10n = context.l10n;
     final serialized = rootLayer.toJson();
     if (serialized != null && selectedTemplate != null && selectedTemplate!.id != null) {
       final updatedModel = TemplateModel(
@@ -108,7 +110,7 @@ class _ImageScreenState extends State<ImageScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Template "${selectedTemplate!.name}" updated successfully!')));
+            .showSnackBar(SnackBar(content: Text(l10n.imageTemplateUpdated(selectedTemplate!.name))));
       }
     }
   }
@@ -182,8 +184,8 @@ class _ImageScreenState extends State<ImageScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8.0),
               child: EditingOption(
-                option: "Templates",
-                tooltip: "Change Template",
+                option: context.l10n.imageTemplatesOption,
+                tooltip: context.l10n.imageChangeTemplateTooltip,
                 icon: const Icon(Symbols.stacks),
                 onPressed: () {
                   showModalBottomSheet<void>(
@@ -292,6 +294,7 @@ class _ImageScreenState extends State<ImageScreen> {
 
   Future<void> onSharePressed(BuildContext context, int numberOfPages) async {
     final rootNavigator = Navigator.of(context, rootNavigator: true);
+    final l10n = context.l10n;
 
     imageCache.clear();
 
@@ -314,8 +317,7 @@ class _ImageScreenState extends State<ImageScreen> {
 
     if (images.length != numberOfPages) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text("Couldn't create the image, please try again.")));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.imageCreateFailed)));
       }
       return;
     }
@@ -335,10 +337,11 @@ class _ImageScreenState extends State<ImageScreen> {
   }
 
   Future _showShareTypeDialog(BuildContext context, List<String> images) {
+    final l10n = context.l10n;
     return showDialog<void>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text("How would you like to share?"),
+        title: Text(l10n.imageShareTypeTitle),
         contentPadding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
         children: [
           ElevatedButton(
@@ -346,13 +349,13 @@ class _ImageScreenState extends State<ImageScreen> {
               context.pop();
               await _shareAll(images);
             },
-            child: const Text("Share all"),
+            child: Text(l10n.imageShareAll),
           ),
           ElevatedButton(
             onPressed: () {
               context.push(ShareImagesScreen.routePath, extra: images);
             },
-            child: const Text("Share in parts"),
+            child: Text(l10n.imageShareInParts),
           ),
         ],
       ),
@@ -360,19 +363,18 @@ class _ImageScreenState extends State<ImageScreen> {
   }
 
   Future<void> _shareAll(List<String> images) async {
+    final l10n = context.l10n;
     try {
       await SharePlus.instance.share(
         ShareParams(
-          text:
-              "Made using Heartry 💜\n"
-              "Download at https://play.google.com/store/apps/details?id=com.darshan.heartry",
+          text: l10n.imageShareCaption,
           files: images.map((img) => XFile(img, mimeType: "image/png")).toList(),
         ),
       );
     } catch (e, st) {
       AppLogger.instance.error('Failed to share image', error: e, stackTrace: st);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Sharing failed: ${e.toString()}")));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.imageShareFailed(e.toString()))));
       }
 
       rethrow;
@@ -460,6 +462,7 @@ class _TemplateSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
     final scrollController = ScrollController();
 
     return SizedBox(
@@ -477,7 +480,7 @@ class _TemplateSelector extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        "Choose Template",
+                        l10n.imageChooseTemplateTitle,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: colorScheme.primary,
@@ -486,7 +489,7 @@ class _TemplateSelector extends StatelessWidget {
                       IconButton(
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => context.pop(),
-                        tooltip: "Close",
+                        tooltip: l10n.poemsClose,
                       ),
                     ],
                   ),
@@ -501,7 +504,7 @@ class _TemplateSelector extends StatelessWidget {
                           key: const Key('create_custom_template_button'),
                           onPressed: onCreateTemplate,
                           icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-                          label: const Text("Create Custom"),
+                          label: Text(l10n.imageCreateCustomTemplate),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -513,7 +516,7 @@ class _TemplateSelector extends StatelessWidget {
                         child: OutlinedButton.icon(
                           onPressed: onSaveTemplate,
                           icon: const Icon(Icons.save_rounded, size: 20),
-                          label: const Text("Save Current"),
+                          label: Text(l10n.imageSaveCurrentTemplate),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

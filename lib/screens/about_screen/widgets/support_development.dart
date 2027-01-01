@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+import '../../../l10n/l10n_ext.dart';
 import '../../../utils/image_color_invert.dart';
 import '../../../utils/url_launcher_helper.dart';
 import 'base_info_widget.dart';
@@ -11,12 +12,13 @@ class SupportDevelopment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BaseInfoWidget(
-      title: "SUPPORT DEVELOPMENT",
+      title: l10n.aboutSupportDevelopmentSectionTitle,
       children: [
         ListTile(
           title: const Text("GitHub"),
-          subtitle: const Text("Contribute to the project."),
+          subtitle: Text(l10n.aboutGithubSubtitle),
           leading: CircleAvatar(
             backgroundColor: Colors.transparent,
             child: ImageColorInvert(
@@ -27,8 +29,8 @@ class SupportDevelopment extends StatelessWidget {
           onTap: () => context.safeLaunchURL("https://github.com/SirusCodes/Heartry", name: "GitHub"),
         ),
         ListTile(
-          title: const Text("Rate the app"),
-          subtitle: const Text("Love this app? Let us know in the Play Store!"),
+          title: Text(l10n.aboutRateAppTitle),
+          subtitle: Text(l10n.aboutRateAppSubtitle),
           leading: const CircleAvatar(child: Icon(Icons.star)),
           onTap: () => context.safeLaunchURL(
             "https://play.google.com/store/apps/details?id=com.darshan.heartry",
@@ -36,40 +38,38 @@ class SupportDevelopment extends StatelessWidget {
           ),
         ),
         ListTile(
-          title: const Text("Join Reddit Community"),
-          subtitle: const Text("Help us by saying what's important to you."),
+          title: Text(l10n.aboutRedditTitle),
+          subtitle: Text(l10n.aboutRedditSubtitle),
           leading: const CircleAvatar(child: Icon(Icons.groups_2_rounded)),
           onTap: () => context.safeLaunchURL(
             "https://www.reddit.com/r/Heartry/",
-            name: "Reddit Community",
+            name: l10n.aboutRedditLinkName,
             mode: LaunchMode.externalApplication,
           ),
         ),
         ListTile(
-          title: const Text("Send us Feature request"),
-          subtitle: const Text("Tell us what new features you want in future updates."),
+          title: Text(l10n.aboutFeatureRequestTitle),
+          subtitle: Text(l10n.aboutFeatureRequestSubtitle),
           leading: const CircleAvatar(child: Icon(Icons.flare_outlined)),
           onTap: () => context.safeLaunchURL(
             "mailto:heartryapp@gmail.com?&subject=Feature request",
-            name: "Feature request email",
+            name: l10n.aboutFeatureRequestLinkName,
           ),
         ),
         ListTile(
-          title: const Text("Report a bug"),
-          subtitle: const Text("App is not working as expected? Send us a bug report."),
+          title: Text(l10n.aboutReportBugTitle),
+          subtitle: Text(l10n.aboutReportBugSubtitle),
           leading: const CircleAvatar(child: Icon(Icons.bug_report_rounded)),
-          onTap: () =>
-              context.safeLaunchURL("mailto:heartryapp@gmail.com?&subject=Bug report", name: "Bug report email"),
+          onTap: () => context.safeLaunchURL(
+            "mailto:heartryapp@gmail.com?&subject=Bug report",
+            name: l10n.aboutReportBugLinkName,
+          ),
         ),
         ListTile(
-          title: const Text("Share"),
-          subtitle: const Text("Share it with your friends and family."),
+          title: Text(l10n.aboutShareTitle),
+          subtitle: Text(l10n.aboutShareSubtitle),
           leading: const CircleAvatar(child: Icon(Icons.share)),
-          onTap: () => SharePlus.instance.share(
-            ShareParams(
-              text: "Hey, kindly checkout Heartry - An app for Writers on playstore at https://play.google.com/store/apps/details?id=com.darshan.heartry",
-            ),
-          ),
+          onTap: () => SharePlus.instance.share(ShareParams(text: l10n.aboutShareMessage)),
         ),
       ],
     );

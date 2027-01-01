@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../database/config.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../providers/restore_manager_provider.dart';
 import '../poems_screen/poems_screen.dart';
 import '../poems_screen/widgets/poem_card.dart';
@@ -25,12 +26,13 @@ class _RestorePreviewScreenState extends ConsumerState<RestorePreviewScreen> {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
     ref.read(configProvider.notifier).hasCompletedOnboarding = true;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup restored successfully!')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.restoreBackupRestoredSuccess)));
     context.go(PoemScreen.routePath);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final restoreState = ref.watch(restoreManagerProvider);
 
     ref.listen<RestoreState>(restoreManagerProvider, (prev, next) {
@@ -46,16 +48,16 @@ class _RestorePreviewScreenState extends ConsumerState<RestorePreviewScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Backup Content Preview")),
+      appBar: AppBar(title: Text(l10n.restorePreviewTitle)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           child: switch (restoreState) {
             PreviewBackupRestoreState() => _RestorePreviewView(state: restoreState),
-            RestoringRestoreState() => const RestoreLoadingWidget(message: "Restoring data..."),
-            SuccessRestoreState() => const RestoreLoadingWidget(message: "Restored successfully!"),
+            RestoringRestoreState() => const RestoreLoadingWidget(message: RestoreLoadingMessage.restoringData),
+            SuccessRestoreState() => const RestoreLoadingWidget(message: RestoreLoadingMessage.restoredSuccess),
             ErrorRestoreState() => _RestorePreviewErrorView(state: restoreState),
-            _ => const RestoreLoadingWidget(message: "Loading preview..."),
+            _ => const RestoreLoadingWidget(message: RestoreLoadingMessage.loadingPreview),
           },
         ),
       ),
@@ -70,6 +72,7 @@ class _RestorePreviewErrorView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
@@ -79,7 +82,11 @@ class _RestorePreviewErrorView extends ConsumerWidget {
         const Spacer(),
         Icon(Icons.error_outline, size: 64, color: colorScheme.error),
         const SizedBox(height: 16),
-        Text(state.message, style: textTheme.headlineSmall, textAlign: TextAlign.center),
+        Text(
+          state.localizedMessage(l10n, context.localeTag),
+          style: textTheme.headlineSmall,
+          textAlign: TextAlign.center,
+        ),
         const Spacer(),
         SizedBox(
           width: double.infinity,
@@ -92,7 +99,7 @@ class _RestorePreviewErrorView extends ConsumerWidget {
                 context.go(RestoreBackupsScreen.routePath);
               }
             },
-            child: const Text("Back"),
+            child: Text(l10n.restoreBack),
           ),
         ),
       ],
@@ -107,21 +114,23 @@ class _RestorePreviewView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+
     if (state.isLoading) {
-      return const RestoreLoadingWidget(message: "Fetching backup contents...");
+      return const RestoreLoadingWidget(message: RestoreLoadingMessage.fetchingContents);
     }
 
     if (state.error != null) {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text("Failed to load preview: ${state.error}"),
+          Text(l10n.restoreFailedToLoadPreview(state.error.toString())),
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () {
               ref.read(restoreManagerProvider.notifier).selectBackupForPreview(state.backupId);
             },
-            child: const Text("Retry"),
+            child: Text(l10n.restoreRetry),
           ),
         ],
       );
@@ -129,7 +138,7 @@ class _RestorePreviewView extends ConsumerWidget {
 
     final model = state.backupModel;
     if (model == null) {
-      return const Center(child: Text("No preview data available"));
+      return Center(child: Text(l10n.restoreNoPreviewData));
     }
 
     final poems = model.poems;
@@ -139,7 +148,7 @@ class _RestorePreviewView extends ConsumerWidget {
       children: [
         Expanded(
           child: poems.isEmpty
-              ? const Center(child: Text("No poems in this backup"))
+              ? Center(child: Text(l10n.restoreNoPoemsInBackup))
               : ListView.separated(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   itemCount: poems.length,
@@ -162,7 +171,7 @@ class _RestorePreviewView extends ConsumerWidget {
                     context.go(RestoreBackupsScreen.routePath);
                   }
                 },
-                child: const Text("Back"),
+                child: Text(l10n.restoreBack),
               ),
             ),
             const SizedBox(width: 8),
@@ -171,7 +180,7 @@ class _RestorePreviewView extends ConsumerWidget {
                 onPressed: () async {
                   await ref.read(restoreManagerProvider.notifier).restore(state.backupId);
                 },
-                child: const Text('Confirm Restore'),
+                child: Text(l10n.restoreConfirmRestore),
               ),
             ),
           ],

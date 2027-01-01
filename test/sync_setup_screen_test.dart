@@ -14,6 +14,7 @@ import 'package:heartry/cubits/sync_engine/sync_engine_cubit.dart';
 import 'package:heartry/cubits/sync_engine/sync_engine_state.dart';
 import 'package:heartry/database/config.dart';
 import 'package:heartry/init_get_it.dart';
+import 'package:heartry/l10n/app_localizations.dart';
 import 'package:heartry/models/config_model/config_model.dart';
 import 'package:heartry/models/sync_model/sync_models.dart';
 import 'package:heartry/providers/restore_manager_provider.dart';
@@ -23,6 +24,8 @@ import 'package:heartry/screens/sync_setup_screen/sync_setup_screen.dart';
 import 'package:heartry/services/auth_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/l10n_test_wrapper.dart';
 
 class _FakeAuthService extends AuthService {
   _FakeAuthService(this._auth);
@@ -207,7 +210,11 @@ Widget _buildTestApp({
         BlocProvider<BackupSettingsCubit>.value(value: _FakeBackupSettingsCubit(authCubit)),
         BlocProvider<SyncEngineCubit>.value(value: engineCubit),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
 }

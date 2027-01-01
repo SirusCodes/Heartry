@@ -12,6 +12,7 @@ import '../../cubits/backup_settings/backup_settings_cubit.dart';
 import '../../cubits/backup_settings/backup_settings_state.dart';
 import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../database/config.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../providers/restore_manager_provider.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/initial_data_setup.dart';
@@ -51,24 +52,21 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
   }
 
   Future<_NoDriveChoice?> _confirmWithoutDrive({required bool fromSkip}) {
+    final l10n = context.l10n;
     return showDialog<_NoDriveChoice>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: const Icon(Icons.restore_outlined),
-        title: const Text('Restore from Google Drive?'),
-        content: const Text(
-          'If you have previous poems backed up to Google Drive, enable '
-          'Google Drive Backup so we can check and restore them.\n\n'
-          'You can also turn this on later in Settings.',
-        ),
+        title: Text(l10n.syncSetupRestoreDialogTitle),
+        content: Text(l10n.syncSetupRestoreDialogBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(_NoDriveChoice.proceedWithoutDrive),
-            child: Text(fromSkip ? 'Skip without Drive' : 'Continue without Drive'),
+            child: Text(fromSkip ? l10n.syncSetupSkipWithoutDrive : l10n.syncSetupContinueWithoutDrive),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(_NoDriveChoice.enableDrive),
-            child: const Text('Enable Drive & Check'),
+            child: Text(l10n.syncSetupEnableDriveAndCheck),
           ),
         ],
       ),
@@ -88,11 +86,12 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
   }
 
   Future<void> _completeOfflineOnboarding() async {
+    final l10n = context.l10n;
     final name = await _showNameDialog();
     if (!mounted || name == null) return;
 
     try {
-      await InitialDataSetup.addDetailsInDB(name);
+      await InitialDataSetup.addDetailsInDB(name, l10n);
     } catch (e, st) {
       AppLogger.instance.error('Failed to add initial welcome poem', error: e, stackTrace: st);
     }
@@ -105,6 +104,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
 
   Future<void> _onAuthStateChanged(AuthState authState) async {
     if (!widget.isOnboarding) return;
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
 
     if (authState is AuthError) {
@@ -118,7 +118,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
 
     if (authState is AuthAuthenticated) {
       final configNotifier = ref.read(configProvider.notifier);
-      configNotifier.name = authState.user.displayName ?? 'User';
+      configNotifier.name = authState.user.displayName ?? l10n.syncSetupDefaultUserName;
 
       final backupSettingsCubit = context.read<BackupSettingsCubit>();
       await backupSettingsCubit.refresh();
@@ -164,13 +164,18 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       _isSubmitting = true;
     });
 
+    final l10n = context.l10n;
     final backupSettingsCubit = context.read<BackupSettingsCubit>();
     final messenger = ScaffoldMessenger.of(context);
 
     try {
       String? grantedEmail;
       if (targetDriveBackup) {
-        final permission = await requestDrivePermissionWithSnackBar(messenger: messenger, isMounted: () => mounted);
+        final permission = await requestDrivePermissionWithSnackBar(
+          messenger: messenger,
+          l10n: l10n,
+          isMounted: () => mounted,
+        );
         if (!mounted) return;
         if (!permission.granted) {
           setState(() => _isSubmitting = false);
@@ -193,12 +198,13 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       AppLogger.instance.error('Failed to save sync settings', error: e, stackTrace: st);
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      showSyncSnackBar(messenger, 'Failed to save sync settings: $e');
+      showSyncSnackBar(messenger, l10n.syncSetupSaveFailed(e.toString()));
     }
   }
 
   Future<void> _onBackupSettingsStateChanged(BackupSettingsState backupState) async {
     if (!_isSubmitting) return;
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
 
     if (backupState is BackupSettingsError) {
@@ -222,7 +228,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
             return;
           }
           if (restoreState is ErrorRestoreState) {
-            showSyncSnackBar(messenger, 'Could not check Drive backups: ${restoreState.error}');
+            showSyncSnackBar(messenger, l10n.syncSetupCheckDriveFailed(restoreState.error.toString()));
           }
         }
         ref.read(configProvider.notifier).hasCompletedOnboarding = true;
@@ -273,6 +279,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
@@ -300,7 +307,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                 : AppBar(
                     leading: IconButton(
                       icon: const Icon(Icons.close),
-                      tooltip: 'Close',
+                      tooltip: l10n.syncSetupCloseTooltip,
                       onPressed: isBusy ? null : _dismissNonOnboarding,
                     ),
                   ),
@@ -321,13 +328,13 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                               Icon(Icons.cloud_done_outlined, size: 64, color: colorScheme.primary),
                               const SizedBox(height: 20),
                               Text(
-                                'Set up Backup & Sync',
+                                l10n.syncSetupTitle,
                                 style: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Choose how you would like to keep your poems safe. You can change these anytime in Settings.',
+                                l10n.syncSetupSubtitle,
                                 style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                                 textAlign: TextAlign.center,
                               ),
@@ -335,8 +342,8 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                               if (widget.isOnboarding) ...[const _DriveRestoreBanner(), const SizedBox(height: 16)],
                               _SetupOptionCard(
                                 icon: Icons.cloud_sync_outlined,
-                                title: 'Heartry Cloud Sync',
-                                subtitle: 'Sync poems, templates, and settings across devices. No Google Drive permission needed.',
+                                title: l10n.syncSetupCloudSyncTitle,
+                                subtitle: l10n.syncSetupCloudSyncSubtitle,
                                 selected: _enableCloudSync,
                                 enabled: !isBusy,
                                 onChanged: (value) => setState(() => _enableCloudSync = value),
@@ -344,10 +351,10 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                               const SizedBox(height: 12),
                               _SetupOptionCard(
                                 icon: Icons.add_to_drive_outlined,
-                                title: 'Google Drive Backup',
+                                title: l10n.syncSetupDriveBackupTitle,
                                 subtitle: widget.isOnboarding
-                                    ? 'Back up snapshots and restore previous work from your Google Drive. Will ask for Google Drive permission.'
-                                    : 'Back up snapshots to your Google Drive. Will ask for Google Drive permission.',
+                                    ? l10n.syncSetupDriveBackupOnboardingSubtitle
+                                    : l10n.syncSetupDriveBackupSubtitle,
                                 selected: _enableDriveBackup,
                                 enabled: !isBusy,
                                 onChanged: (value) => setState(() => _enableDriveBackup = value),
@@ -364,9 +371,9 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                         text: TextSpan(
                           style: textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant),
                           children: [
-                            const TextSpan(text: 'By continuing you accept our '),
+                            TextSpan(text: l10n.syncSetupPrivacyPrefix),
                             TextSpan(
-                              text: 'Privacy Statement',
+                              text: l10n.syncSetupPrivacyStatement,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.primary,
                                 fontWeight: FontWeight.w600,
@@ -375,7 +382,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                                 ..onTap = () {
                                   context.safeLaunchURL(
                                     'https://heartry.darshanrander.com/policy',
-                                    name: 'Privacy Statement',
+                                    name: l10n.syncSetupPrivacyStatement,
                                   );
                                 },
                             ),
@@ -388,10 +395,10 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                       onPressed: isBusy ? null : _onContinue,
                       child: isBusy
                           ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Text(needsGoogleSignIn ? 'Continue with Google' : 'Continue'),
+                          : Text(needsGoogleSignIn ? l10n.syncSetupContinueWithGoogle : l10n.syncSetupContinue),
                     ),
                     const SizedBox(height: 8),
-                    TextButton(onPressed: isBusy ? null : _onSkip, child: const Text('Skip for now')),
+                    TextButton(onPressed: isBusy ? null : _onSkip, child: Text(l10n.syncSetupSkipForNow)),
                   ],
                 ),
               ),
@@ -469,8 +476,7 @@ class _DriveRestoreBanner extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'If you have previous poems backed up to Google Drive, select Google Drive Backup below '
-              'to check and restore them.',
+              context.l10n.syncSetupDriveRestoreBanner,
               style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSecondaryContainer),
             ),
           ),
@@ -505,9 +511,10 @@ class _NameEntryDialogState extends State<_NameEntryDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       icon: const Icon(Icons.edit_outlined),
-      title: const Text('What should we call you?'),
+      title: Text(l10n.syncSetupNameDialogTitle),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -516,7 +523,7 @@ class _NameEntryDialogState extends State<_NameEntryDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'You can enable Cloud Sync or Google Drive Backup anytime in Settings.',
+                l10n.syncSetupNameDialogHint,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
@@ -526,14 +533,14 @@ class _NameEntryDialogState extends State<_NameEntryDialog> {
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'Your Name',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.syncSetupNameLabel,
+                  hintText: l10n.syncSetupNamePlaceholder,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter your name';
+                    return l10n.syncSetupNameRequired;
                   }
                   return null;
                 },
@@ -544,8 +551,8 @@ class _NameEntryDialogState extends State<_NameEntryDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(onPressed: _submit, child: const Text('Start Writing')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.syncCancel)),
+        FilledButton(onPressed: _submit, child: Text(l10n.syncSetupStartWriting)),
       ],
     );
   }

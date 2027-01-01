@@ -7,6 +7,8 @@ import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../cubits/sync_engine/sync_engine_state.dart';
 import '../../database/database.dart';
 import '../../init_get_it.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../services/sync_engine.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/theme.dart';
@@ -28,8 +30,6 @@ class SyncConflictDetailScreen extends StatefulWidget {
 }
 
 class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
-  static final DateFormat _dateFmt = DateFormat.yMMMEd().add_jm();
-
   SyncConflictModel? _conflict;
   String? _loadError;
   bool _loading = false;
@@ -86,7 +86,7 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
     if (!_resolving) return;
     if (syncState is SyncEngineError) {
       setState(() => _resolving = false);
-      showSyncSnackBar(ScaffoldMessenger.of(context), 'Could not resolve conflict. Please try again.');
+      showSyncSnackBar(ScaffoldMessenger.of(context), context.l10n.syncResolveConflictError);
       return;
     }
     final stillExists = syncState.pendingConflicts.any((c) => c.id == _conflict?.id);
@@ -98,16 +98,19 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final dateFmt = context.dateFormatYMMMEd(includeTime: true);
+
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Resolve Sync Conflict')),
+        appBar: AppBar(title: Text(l10n.syncResolveConflictTitle)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (_loadError != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Resolve Sync Conflict')),
+        appBar: AppBar(title: Text(l10n.syncResolveConflictTitle)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
@@ -116,12 +119,12 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
               children: [
                 Icon(Icons.error_outline, size: 48, color: Theme.of(context).colorScheme.error),
                 const SizedBox(height: 12),
-                Text('Failed to load conflict: $_loadError', textAlign: TextAlign.center),
+                Text(l10n.syncFailedToLoadConflict(_loadError!), textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: _loadConflict,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  label: Text(l10n.restoreRetry),
                 ),
               ],
             ),
@@ -133,14 +136,14 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
     final conflict = _conflict;
     if (conflict == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Conflict')),
+        appBar: AppBar(title: Text(l10n.syncConflictTitle)),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Conflict not found'),
+              Text(l10n.syncConflictNotFound),
               const SizedBox(height: 12),
-              OutlinedButton(onPressed: _navigateBack, child: const Text('Back to Conflicts')),
+              OutlinedButton(onPressed: _navigateBack, child: Text(l10n.syncBackToConflicts)),
             ],
           ),
         ),
@@ -149,11 +152,11 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
 
     final local = tryDecodeJsonMap(conflict.localPayloadJson);
     final server = tryDecodeJsonMap(conflict.serverPayloadJson);
-    final entityLabel = formatEntityTypeLabel(conflict.entityType);
+    final entityLabel = formatEntityTypeLabel(conflict.entityType, l10n);
 
     if (local == null || server == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('$entityLabel Conflict')),
+        appBar: AppBar(title: Text(l10n.syncEntityConflictTitle(entityLabel))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
@@ -162,12 +165,9 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
               children: [
                 Icon(Icons.broken_image_outlined, size: 48, color: Theme.of(context).colorScheme.error),
                 const SizedBox(height: 12),
-                const Text(
-                  'Unable to read conflict details because the stored payload is invalid.',
-                  textAlign: TextAlign.center,
-                ),
+                Text(l10n.syncInvalidConflictPayload, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
-                OutlinedButton(onPressed: _navigateBack, child: const Text('Back to Conflicts')),
+                OutlinedButton(onPressed: _navigateBack, child: Text(l10n.syncBackToConflicts)),
               ],
             ),
           ),
@@ -182,7 +182,7 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
     return BlocListener<SyncEngineCubit, SyncEngineState>(
       listener: _onSyncEngineStateChanged,
       child: Scaffold(
-        appBar: AppBar(title: Text('Resolve $entityLabel Conflict')),
+        appBar: AppBar(title: Text(l10n.syncResolveEntityConflictTitle(entityLabel))),
         body: SafeArea(
           child: ConstrainedWidthContainer(
             padding: const EdgeInsets.all(16.0),
@@ -201,8 +201,7 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'This item was deleted and purged from the cloud after 30 days. '
-                              'You can restore your local copy as a new item or discard it.',
+                              l10n.syncPurgedCloudWarning,
                               style: TextStyle(color: colorScheme.onErrorContainer),
                             ),
                           ),
@@ -216,18 +215,18 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final localCard = _VersionPreviewCard(
-                        label: 'Local Version (This Device)',
+                        label: l10n.syncLocalVersionLabel,
                         entityType: conflict.entityType,
                         payload: local,
                         otherPayload: isPurged ? null : server,
-                        dateFmt: _dateFmt,
+                        dateFmt: dateFmt,
                       );
                       final cloudCard = _VersionPreviewCard(
-                        label: 'Cloud Version (Server)',
+                        label: l10n.syncCloudVersionLabel,
                         entityType: conflict.entityType,
                         payload: server,
                         otherPayload: isPurged ? null : local,
-                        dateFmt: _dateFmt,
+                        dateFmt: dateFmt,
                         isPurged: isPurged,
                       );
 
@@ -257,26 +256,26 @@ class _SyncConflictDetailScreenState extends State<SyncConflictDetailScreen> {
                       ? [
                           OutlinedButton(
                             onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepCloud),
-                            child: const Text('Discard local'),
+                            child: Text(l10n.syncDiscardLocal),
                           ),
                           FilledButton(
                             onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepLocal),
-                            child: const Text('Restore as new'),
+                            child: Text(l10n.syncRestoreAsNew),
                           ),
                         ]
                       : [
                           OutlinedButton(
                             onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepLocal),
-                            child: const Text('Keep Local'),
+                            child: Text(l10n.syncKeepLocal),
                           ),
                           FilledButton.tonal(
                             onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepCloud),
-                            child: const Text('Keep Cloud'),
+                            child: Text(l10n.syncKeepCloud),
                           ),
                           if (!isPrefs)
                             FilledButton(
                               onPressed: _resolving ? null : () => _resolve(ConflictResolution.keepBoth),
-                              child: const Text('Keep Both'),
+                              child: Text(l10n.syncKeepBoth),
                             ),
                         ],
                 ),
@@ -308,6 +307,7 @@ class _VersionPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final updatedMs = (payload['updatedAt'] as num?)?.toInt();
@@ -325,7 +325,7 @@ class _VersionPreviewCard extends StatelessWidget {
             children: [
               Icon(Icons.cloud_off_outlined, color: colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
-              const Expanded(child: Text('This item was deleted and purged from the cloud after 30 days.')),
+              Expanded(child: Text(l10n.syncPurgedItemCardBody)),
             ],
           ),
         ),
@@ -345,7 +345,7 @@ class _VersionPreviewCard extends StatelessWidget {
         if (updatedLabel != null)
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 8),
-            child: Text('Updated $updatedLabel', style: theme.textTheme.bodySmall),
+            child: Text(l10n.syncUpdatedAt(updatedLabel), style: theme.textTheme.bodySmall),
           )
         else
           const SizedBox(height: 8),
@@ -363,6 +363,7 @@ class _PoemPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final title = (payload['title'] as String?) ?? '';
@@ -383,7 +384,7 @@ class _PoemPreview extends StatelessWidget {
           children: [
             if (isDeleted) ...[
               _StatusBadge(
-                label: isHardDeleted ? 'Permanently deleted in this version' : 'Moved to bin in this version',
+                label: isHardDeleted ? l10n.syncPoemHardDeletedBadge : l10n.syncPoemSoftDeletedBadge,
                 icon: Icons.delete_outline,
               ),
               const SizedBox(height: 10),
@@ -392,7 +393,7 @@ class _PoemPreview extends StatelessWidget {
               Text(title, style: theme.textTheme.headlineSmall)
             else
               Text(
-                'Untitled Poem',
+                l10n.syncUntitledPoem,
                 style: theme.textTheme.headlineSmall?.copyWith(color: colorScheme.onSurfaceVariant),
               ),
             const SizedBox(height: 8),
@@ -400,7 +401,7 @@ class _PoemPreview extends StatelessWidget {
               SelectableText(poemText, style: theme.textTheme.bodyLarge)
             else
               Text(
-                '(empty poem)',
+                l10n.syncEmptyPoem,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   fontStyle: FontStyle.italic,
@@ -421,16 +422,17 @@ class _TemplatePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final name = (payload['name'] as String?) ?? 'Untitled Template';
+    final name = (payload['name'] as String?) ?? l10n.syncUntitledTemplate;
     final isDeleted = payload['deletedAt'] != null;
     final isDefault = payload['isDefault'] == true;
     final dataJson = (payload['dataJson'] as String?) ?? (payload['data'] as String?) ?? '';
     final otherDataJson = (otherPayload?['dataJson'] as String?) ?? (otherPayload?['data'] as String?) ?? '';
 
-    final summary = _summarizeTemplateStyle(dataJson);
-    final otherSummary = otherPayload != null ? _summarizeTemplateStyle(otherDataJson) : null;
+    final summary = _summarizeTemplateStyle(dataJson, l10n);
+    final otherSummary = otherPayload != null ? _summarizeTemplateStyle(otherDataJson, l10n) : null;
     final styleChanged = otherPayload != null && dataJson != otherDataJson;
 
     return Card(
@@ -445,7 +447,7 @@ class _TemplatePreview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isDeleted) ...[
-              const _StatusBadge(label: 'Deleted in this version', icon: Icons.delete_outline),
+              _StatusBadge(label: l10n.syncTemplateDeletedBadge, icon: Icons.delete_outline),
               const SizedBox(height: 8),
             ],
             Row(
@@ -455,7 +457,7 @@ class _TemplatePreview extends StatelessWidget {
                 ),
                 if (isDefault)
                   Chip(
-                    label: const Text('Default'),
+                    label: Text(l10n.syncDefaultChip),
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -467,8 +469,8 @@ class _TemplatePreview extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 otherSummary.nodeCount != summary.nodeCount
-                    ? 'Style differs (${summary.nodeCount} vs ${otherSummary.nodeCount} layers)'
-                    : 'Style properties differ from the other version',
+                    ? l10n.syncTemplateStyleDiffersCounts(summary.nodeCount, otherSummary.nodeCount)
+                    : l10n.syncTemplateStyleDiffersProps,
                 style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.primary, fontWeight: FontWeight.w500),
               ),
             ],
@@ -478,13 +480,13 @@ class _TemplatePreview extends StatelessWidget {
     );
   }
 
-  static _TemplateStyleSummary _summarizeTemplateStyle(String rawJson) {
+  static _TemplateStyleSummary _summarizeTemplateStyle(String rawJson, AppLocalizations l10n) {
     if (rawJson.isEmpty) {
-      return const _TemplateStyleSummary(nodeCount: 0, description: 'No style data available.');
+      return _TemplateStyleSummary(nodeCount: 0, description: l10n.syncTemplateNoStyleData);
     }
     final decoded = tryDecodeJsonMap(rawJson);
     if (decoded == null) {
-      return const _TemplateStyleSummary(nodeCount: 0, description: 'Custom style data present.');
+      return _TemplateStyleSummary(nodeCount: 0, description: l10n.syncTemplateCustomStyleData);
     }
     final layerTypes = <String>{};
     var nodeCount = 0;
@@ -509,10 +511,7 @@ class _TemplatePreview extends StatelessWidget {
 
     walk(decoded);
     final typeText = layerTypes.isEmpty ? '' : ' (${layerTypes.take(4).join(', ')})';
-    return _TemplateStyleSummary(
-      nodeCount: nodeCount,
-      description: '$nodeCount ${nodeCount == 1 ? 'layer' : 'layers'}$typeText',
-    );
+    return _TemplateStyleSummary(nodeCount: nodeCount, description: l10n.syncTemplateLayerCount(nodeCount, typeText));
   }
 }
 
@@ -531,11 +530,12 @@ class _PrefsPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final name = payload['name'] as String?;
     final rawTheme = payload['theme'] as String?;
-    final formattedTheme = ThemeType.fromString(rawTheme).value;
+    final formattedTheme = ThemeType.fromString(rawTheme).localizedLabel(l10n);
     final accentInt = (payload['accentColor'] as num?)?.toInt();
     final profileAssetId = payload['profileAssetId'] as String?;
     final otherProfileAssetId = otherPayload?['profileAssetId'] as String?;
@@ -552,13 +552,19 @@ class _PrefsPreview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _PrefRow(label: 'Name', value: (name != null && name.isNotEmpty) ? name : '(not set)'),
+            _PrefRow(
+              label: l10n.syncSetupNameLabel,
+              value: (name != null && name.isNotEmpty) ? name : l10n.syncNotSetParen,
+            ),
             const SizedBox(height: 8),
-            _PrefRow(label: 'Theme', value: formattedTheme),
+            _PrefRow(label: l10n.syncPrefThemeLabel, value: formattedTheme),
             const SizedBox(height: 8),
             Row(
               children: [
-                Text('Accent: ', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  '${l10n.syncPrefAccentLabel}: ',
+                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
                 if (accentInt != null) ...[
                   Container(
                     width: 16,
@@ -570,15 +576,18 @@ class _PrefsPreview extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text('Custom (#${accentInt.toRadixString(16).padLeft(8, '0').toUpperCase()})'),
+                  Text(l10n.syncPrefAccentCustom(accentInt.toRadixString(16).padLeft(8, '0').toUpperCase())),
                 ] else
-                  const Text('Dynamic'),
+                  Text(l10n.syncPrefAccentDynamic),
               ],
             ),
             const SizedBox(height: 8),
             Row(
               children: [
-                Text('Profile Photo: ', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  '${l10n.syncPrefProfilePhotoLabel}: ',
+                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
                 Icon(
                   profileAssetId != null ? Icons.account_circle : Icons.no_accounts_outlined,
                   size: 18,
@@ -588,8 +597,8 @@ class _PrefsPreview extends StatelessWidget {
                 Expanded(
                   child: Text(
                     profileAssetId != null
-                        ? (avatarDiffers ? 'Set (differs from other version)' : 'Set')
-                        : (avatarDiffers ? 'Removed' : 'Not set'),
+                        ? (avatarDiffers ? l10n.syncPrefPhotoSetDiffers : l10n.syncPrefPhotoSet)
+                        : (avatarDiffers ? l10n.syncPrefPhotoRemoved : l10n.syncPrefPhotoNotSet),
                     style: avatarDiffers
                         ? theme.textTheme.bodyMedium?.copyWith(color: colorScheme.primary, fontWeight: FontWeight.w500)
                         : theme.textTheme.bodyMedium,

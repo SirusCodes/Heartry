@@ -13,6 +13,9 @@ import 'cubits/backup_settings/backup_settings_cubit.dart';
 import 'cubits/sync_engine/sync_engine_cubit.dart';
 import 'database/config.dart';
 import 'init_get_it.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/l10n_ext.dart';
+import 'providers/locale_provider.dart';
 import 'providers/theme_provider.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
@@ -169,6 +172,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final themeDetail = ref.watch(themeProvider);
+    final localeOverride = ref.watch(localeProvider).asData?.value;
 
     return MultiBlocProvider(
       providers: [
@@ -183,8 +187,14 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
             accentColor: theme.accentColor,
             builder: (lightColorScheme, darkColorScheme) {
               return MaterialApp.router(
-                localizationsDelegates: const [FlutterQuillLocalizations.delegate],
-                title: "Heartry",
+                locale: localeOverride,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                  FlutterQuillLocalizations.delegate,
+                ],
+                onGenerateTitle: (context) => context.l10n.appTitle,
                 themeMode: _getThemeMode(theme.themeType),
                 theme: getLightTheme(lightColorScheme),
                 darkTheme: theme.themeType == ThemeType.dark

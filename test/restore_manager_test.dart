@@ -1,7 +1,10 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heartry/database/database.dart';
+import 'package:heartry/l10n/app_localizations.dart';
 import 'package:heartry/models/backup_model/backup_model.dart';
 import 'package:heartry/providers/backup_restore_manager_provider.dart';
 import 'package:heartry/providers/restore_manager_provider.dart';
@@ -96,13 +99,15 @@ class FakeBackupRestoreManagerProvider implements BackupRestoreManagerProvider {
 
 void main() {
   group('RestoreManagerProvider State & Transition Tests', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
     test('Initial state is IdleRestoreState', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
       final state = container.read(restoreManagerProvider);
       expect(state, isA<IdleRestoreState>());
-      expect(state.message, "Would you like to restore a backup?");
+      expect(state.localizedMessage(l10n, 'en'), "Would you like to restore a backup?");
     });
 
     test('checkBackup sets NotFoundBackupRestoreState when no backups exist', () async {
@@ -115,7 +120,7 @@ void main() {
 
       final state = container.read(restoreManagerProvider);
       expect(state, isA<NotFoundBackupRestoreState>());
-      expect(state.message, "No backups found");
+      expect(state.localizedMessage(l10n, 'en'), "No backups found");
     });
 
     test('checkBackup sets FoundBackupsRestoreState when backups exist', () async {

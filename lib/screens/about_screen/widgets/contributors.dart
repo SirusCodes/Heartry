@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+import '../../../l10n/l10n_ext.dart';
 import '../../../utils/url_launcher_helper.dart';
 import 'base_info_widget.dart';
 
@@ -20,8 +21,9 @@ class _ContributorsState extends State<Contributors> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BaseInfoWidget(
-      title: "CONTRIBUTORS",
+      title: l10n.aboutContributorsSectionTitle,
       children: <Widget>[
         InkWell(
           borderRadius: BorderRadius.circular(15),
@@ -39,6 +41,7 @@ class _ContributorsState extends State<Contributors> {
   }
 
   Column darshanInfo(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       children: <Widget>[
         CircleAvatar(
@@ -58,7 +61,7 @@ class _ContributorsState extends State<Contributors> {
         ),
         const SizedBox(height: 10),
         Text("Darshan Rander", textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-        Text("Lead Developer", textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+        Text(l10n.aboutRoleLeadDeveloper, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
       ],
     );
   }

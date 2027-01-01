@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../cubits/sync_engine/sync_engine_state.dart';
 import '../../database/database.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../widgets/constrained_width_container.dart';
 import 'sync_conflict_detail_screen.dart';
 import 'sync_screen_helpers.dart';
@@ -14,14 +15,15 @@ class SyncConflictsScreen extends StatelessWidget {
   const SyncConflictsScreen({super.key});
 
   static const String routePath = '/sync/conflicts';
-  static final DateFormat _dateFmt = DateFormat.yMMMEd().add_jm();
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final dateFmt = context.dateFormatYMMMEd(includeTime: true);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sync Conflicts')),
+      appBar: AppBar(title: Text(l10n.syncConflictsTitle)),
       body: SafeArea(
         child: ConstrainedWidthContainer(
           padding: const EdgeInsets.all(16.0),
@@ -37,7 +39,7 @@ class SyncConflictsScreen extends StatelessWidget {
                       if (errorMessage != null) ...[_ErrorBanner(message: errorMessage), const SizedBox(height: 16)],
                       Icon(Icons.check_circle_outline, size: 64, color: colorScheme.primary),
                       const SizedBox(height: 12),
-                      Text('All conflicts resolved!', style: Theme.of(context).textTheme.titleMedium),
+                      Text(l10n.syncConflictsAllResolved, style: Theme.of(context).textTheme.titleMedium),
                     ],
                   ),
                 );
@@ -55,7 +57,7 @@ class SyncConflictsScreen extends StatelessWidget {
                         final conflict = state.pendingConflicts[index];
                         return _ConflictCard(
                           conflict: conflict,
-                          dateFmt: _dateFmt,
+                          dateFmt: dateFmt,
                           onTap: () => context.push(SyncConflictDetailScreen.route(conflict.id), extra: conflict),
                         );
                       },
@@ -106,14 +108,16 @@ class _ConflictCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final localMap = tryDecodeJsonMap(conflict.localPayloadJson);
     final serverMap = tryDecodeJsonMap(conflict.serverPayloadJson);
     final isPurged = serverMap?['purged'] == true;
 
     final title = switch (conflict.entityType) {
-      'poem' => ((localMap?['title'] as String?)?.isNotEmpty == true) ? localMap!['title'] as String : 'Untitled Poem',
-      'template' => (localMap?['name'] as String?) ?? 'Template',
-      'prefs' => 'Profile & Theme Preferences',
+      'poem' =>
+        ((localMap?['title'] as String?)?.isNotEmpty == true) ? localMap!['title'] as String : l10n.syncUntitledPoem,
+      'template' => (localMap?['name'] as String?) ?? l10n.entityTypeTemplate,
+      'prefs' => l10n.syncProfileAndThemePrefs,
       _ => conflict.syncId,
     };
 
@@ -124,11 +128,11 @@ class _ConflictCard extends StatelessWidget {
       _ => Icons.warning_amber_rounded,
     };
 
-    final entityLabel = formatEntityTypeLabel(conflict.entityType);
+    final entityLabel = formatEntityTypeLabel(conflict.entityType, l10n);
     final detectedLabel = dateFmt.format(conflict.detectedAt.toLocal());
     final subtitleText = isPurged
-        ? '$entityLabel · Purged from cloud · Detected $detectedLabel'
-        : '$entityLabel · Detected $detectedLabel';
+        ? l10n.syncConflictSubtitlePurged(entityLabel, detectedLabel)
+        : l10n.syncConflictSubtitle(entityLabel, detectedLabel);
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

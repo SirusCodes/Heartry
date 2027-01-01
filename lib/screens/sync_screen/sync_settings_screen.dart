@@ -14,6 +14,8 @@ import '../../cubits/sync_engine/sync_engine_cubit.dart';
 import '../../cubits/sync_engine/sync_engine_state.dart';
 import '../../database/config.dart';
 import '../../init_get_it.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n_ext.dart';
 import '../../models/config_model/config_model.dart';
 import '../../models/sync_model/sync_models.dart';
 import '../../providers/backup_restore_manager_provider.dart';
@@ -39,8 +41,6 @@ class SyncSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
-  static final DateFormat _dateFmt = DateFormat.yMMMd();
-
   bool _promptDriveSyncAfterSignIn = false;
   bool _hasSyncedAfterAuth = false;
   bool _isBackupDialogOpen = false;
@@ -66,11 +66,16 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
   }
 
   Future<void> _setDriveBackupEnabled(bool enableDrive) async {
+    final l10n = context.l10n;
     final backupSettingsCubit = context.read<BackupSettingsCubit>();
     final messenger = ScaffoldMessenger.of(context);
 
     if (enableDrive) {
-      final permission = await requestDrivePermissionWithSnackBar(messenger: messenger, isMounted: () => mounted);
+      final permission = await requestDrivePermissionWithSnackBar(
+        messenger: messenger,
+        l10n: l10n,
+        isMounted: () => mounted,
+      );
       if (!mounted || !permission.granted) return;
       if (permission.email != null) {
         ref.read(configProvider.notifier).backupEmail = permission.email;
@@ -94,18 +99,16 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
   }
 
   Future<void> _signOut(SyncBackupSettings backup) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: const Icon(Icons.logout_rounded),
-        title: const Text('Sign out of Heartry?'),
-        content: const Text(
-          'Cloud sync and Google Drive backup will be stopped. '
-          'Your local poems, templates, and preferences will stay on this device.',
-        ),
+        title: Text(l10n.syncSignOutDialogTitle),
+        content: Text(l10n.syncSignOutDialogBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Sign Out')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.syncCancel)),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l10n.syncSignOut)),
         ],
       ),
     );
@@ -119,11 +122,11 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
       try {
         await syncEngineCubit.syncNow();
         if (syncEngineCubit.state is SyncEngineError) {
-          showSyncSnackBar(messenger, 'Cloud sync failed. Unsynced changes stay on this device.');
+          showSyncSnackBar(messenger, l10n.syncCloudSyncFailedStayLocal);
         }
       } catch (e, st) {
         AppLogger.instance.error('Cloud sync failed', error: e, stackTrace: st);
-        showSyncSnackBar(messenger, 'Cloud sync failed. Unsynced changes stay on this device.');
+        showSyncSnackBar(messenger, l10n.syncCloudSyncFailedStayLocal);
       }
     }
 
@@ -131,11 +134,11 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
       try {
         final backedUp = await _runDriveBackupForSignOut();
         if (!backedUp) {
-          showSyncSnackBar(messenger, 'Drive backup failed. Unsynced changes stay on this device.');
+          showSyncSnackBar(messenger, l10n.syncDriveBackupFailedStayLocal);
         }
       } catch (e, st) {
         AppLogger.instance.error('Drive backup failed', error: e, stackTrace: st);
-        showSyncSnackBar(messenger, 'Drive backup failed. Unsynced changes stay on this device.');
+        showSyncSnackBar(messenger, l10n.syncDriveBackupFailedStayLocal);
       }
     }
 
@@ -187,26 +190,24 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
   }
 
   Future<void> _confirmAndRevokeDevice(SyncDevice device, {required bool isCurrentDevice}) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: Icon(Icons.warning_amber_rounded, color: Theme.of(dialogContext).colorScheme.error),
-        title: Text(isCurrentDevice ? 'Remove this device?' : 'Remove device?'),
+        title: Text(isCurrentDevice ? l10n.syncRemoveThisDeviceTitle : l10n.syncRemoveDeviceTitle),
         content: Text(
-          isCurrentDevice
-              ? 'Removing "${device.name}" will sign you out and disable sync on this device until you add it again. '
-                    'Your local poems and templates will stay on this device.'
-              : 'Removing "${device.name}" will disconnect it from your Heartry account and revoke its access.',
+          isCurrentDevice ? l10n.syncRemoveThisDeviceBody(device.name) : l10n.syncRemoveDeviceBody(device.name),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.syncCancel)),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(dialogContext).colorScheme.error,
               foregroundColor: Theme.of(dialogContext).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(isCurrentDevice ? 'Remove & Sign Out' : 'Remove Device'),
+            child: Text(isCurrentDevice ? l10n.syncRemoveAndSignOut : l10n.syncRemoveDevice),
           ),
         ],
       ),
@@ -216,6 +217,7 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
   }
 
   void _onBackupManagerUpdate(BackupRestoreState? previous, BackupRestoreState next) {
+    final l10n = context.l10n;
     if (next == BackupRestoreState.backingUp) {
       if (_isBackupDialogOpen) return;
       _isBackupDialogOpen = true;
@@ -224,17 +226,17 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
           context: context,
           useRootNavigator: true,
           barrierDismissible: false,
-          builder: (context) => const PopScope(
+          builder: (context) => PopScope(
             canPop: false,
             child: AlertDialog(
-              title: Text('Backup in progress...'),
+              title: Text(l10n.syncBackupInProgress),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(height: 16),
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text("Please don't close the app"),
+                  const SizedBox(height: 16),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(l10n.syncPleaseDoNotCloseApp),
                 ],
               ),
             ),
@@ -247,7 +249,7 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
       _dismissBackupDialog();
     } else if (next == BackupRestoreState.error) {
       _dismissBackupDialog();
-      showSyncSnackBar(ScaffoldMessenger.of(context), 'Backup failed');
+      showSyncSnackBar(ScaffoldMessenger.of(context), l10n.syncBackupFailed);
     }
   }
 
@@ -262,6 +264,8 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final dateFmt = context.dateFormatYMMMd();
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     final configAsync = ref.watch(configProvider);
     final backupState = ref.watch(backupManagerProvider);
@@ -275,7 +279,7 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
           child: ConstrainedWidthContainer(
             child: ListView(
               children: [
-                const CScreenTitle(title: 'Backup & Sync'),
+                CScreenTitle(title: l10n.syncScreenTitle),
                 BlocConsumer<AuthCubit, AuthState>(
                   listener: (context, authState) {
                     if (authState is AuthError) {
@@ -327,16 +331,12 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
                           : lastUser.email;
 
                       return BaseInfoWidget(
-                        title: 'SYNC',
+                        title: l10n.syncSectionHeaderSync,
                         children: [
                           ListTile(
                             leading: const CircleAvatar(child: Icon(Icons.cloud_sync)),
-                            title: const Text('Sign in with Google to enable Heartry Cloud Sync'),
-                            subtitle: const Text(
-                              'Keep your poems, bin, custom templates, profile, '
-                              'and theme synced across devices. One Heartry '
-                              'account per device.',
-                            ),
+                            title: Text(l10n.syncSignInTitle),
+                            subtitle: Text(l10n.syncSignInSubtitle),
                             onTap: () {
                               _promptDriveSyncAfterSignIn = true;
                               context.read<AuthCubit>().signIn();
@@ -345,15 +345,15 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
                           if (lastUserLabel != null)
                             ListTile(
                               leading: const Icon(Icons.history),
-                              title: const Text('Last account'),
+                              title: Text(l10n.syncLastAccount),
                               subtitle: Text(lastUserLabel),
                             ),
                           ListTile(
-                            title: const Text('Privacy Policy'),
+                            title: Text(l10n.syncPrivacyPolicy),
                             trailing: const Icon(Icons.open_in_new, size: 18),
                             onTap: () => context.safeLaunchURL(
                               'https://heartry.darshanrander.com/policy',
-                              name: 'Privacy Statement',
+                              name: l10n.syncSetupPrivacyStatement,
                             ),
                           ),
                         ],
@@ -374,7 +374,7 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
                             _SyncStatusSection(
                               cloudSyncEnabled: backup.cloudSyncEnabled,
                               isUpdatingCloudSync: isSavingBackupSettings,
-                              dateFmt: _dateFmt,
+                              dateFmt: dateFmt,
                               onToggleCloudSync: _setCloudSyncEnabled,
                               onSetupCloudSync: () => context.push(SyncSetupScreen.routePath),
                               onSyncNow: () => context.read<SyncEngineCubit>().syncNow(),
@@ -388,7 +388,7 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
                               isUpdatingDriveBackup: isSavingBackupSettings,
                               isBackingUp: backupState == BackupRestoreState.backingUp,
                               configAsync: configAsync,
-                              dateFmt: _dateFmt,
+                              dateFmt: dateFmt,
                               onToggleDriveBackup: (value) => unawaited(_setDriveBackupEnabled(value)),
                               onBackupNow: () => ref.read(backupManagerProvider.notifier).backup(forceBackup: true),
                             ),
@@ -397,7 +397,7 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
                               devices: authState.devices,
                               currentDeviceId: authState.currentDeviceId,
                               backupSettings: backup,
-                              dateFmt: _dateFmt,
+                              dateFmt: dateFmt,
                               onSetBackupDevice: (deviceId) =>
                                   context.read<BackupSettingsCubit>().update(backupDeviceId: deviceId),
                               onRevokeDevice: (device) => unawaited(
@@ -431,15 +431,16 @@ class _AccountSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final hasDisplayName = user.displayName != null && user.displayName!.trim().isNotEmpty;
     return BaseInfoWidget(
-      title: 'ACCOUNT',
+      title: l10n.syncSectionHeaderAccount,
       children: [
         ListTile(
           leading: const CircleAvatar(child: Icon(Icons.person)),
           title: Text(hasDisplayName ? user.displayName! : user.primaryEmail),
           subtitle: hasDisplayName ? Text(user.primaryEmail) : null,
-          trailing: TextButton(onPressed: onSignOut, child: const Text('Sign Out')),
+          trailing: TextButton(onPressed: onSignOut, child: Text(l10n.syncSignOut)),
         ),
       ],
     );
@@ -467,40 +468,40 @@ class _SyncStatusSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
 
     return BlocBuilder<SyncEngineCubit, SyncEngineState>(
       builder: (context, syncState) {
         final statusLabel = !cloudSyncEnabled || syncState is SyncEngineDisabled
-            ? 'Disabled'
+            ? l10n.syncStatusDisabled
             : switch (syncState) {
-                SyncEngineDisabled() => 'Disabled',
-                SyncEngineIdle() => syncState.lastSyncedAt == null ? 'Not synced yet' : 'Up to date',
-                SyncEngineSyncing() => 'Syncing...',
-                SyncEngineHasConflicts() => '${formatConflictCount(syncState.conflictCount)} need attention',
+                SyncEngineDisabled() => l10n.syncStatusDisabled,
+                SyncEngineIdle() =>
+                  syncState.lastSyncedAt == null ? l10n.syncStatusNotSyncedYet : l10n.syncStatusUpToDate,
+                SyncEngineSyncing() => l10n.syncStatusSyncing,
+                SyncEngineHasConflicts() => l10n.conflictsNeedAttention(syncState.conflictCount),
                 SyncEngineError(:final message) => message,
               };
 
         final canSyncNow = cloudSyncEnabled && syncState is! SyncEngineDisabled && syncState is! SyncEngineSyncing;
 
         return BaseInfoWidget(
-          title: 'SYNC STATUS',
+          title: l10n.syncSectionHeaderStatus,
           children: [
             SwitchListTile(
               value: cloudSyncEnabled,
-              title: const Text('Enable Heartry Cloud Sync'),
+              title: Text(l10n.syncEnableCloudSync),
               subtitle: Text(
-                cloudSyncEnabled
-                    ? 'Sync poems, templates, and preferences across devices.'
-                    : 'Cloud Sync is turned off on your account.',
+                cloudSyncEnabled ? l10n.syncEnableCloudSyncOnSubtitle : l10n.syncEnableCloudSyncOffSubtitle,
               ),
               onChanged: isUpdatingCloudSync ? null : onToggleCloudSync,
             ),
             if (!cloudSyncEnabled)
               ListTile(
                 leading: const Icon(Icons.tune_outlined),
-                title: const Text('Set up Cloud Sync'),
-                subtitle: const Text('Choose your Cloud Sync and Google Drive Backup preferences.'),
+                title: Text(l10n.syncSetUpCloudSync),
+                subtitle: Text(l10n.syncSetUpCloudSyncSubtitle),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onSetupCloudSync,
               ),
@@ -511,11 +512,11 @@ class _SyncStatusSection extends StatelessWidget {
                 child: ListTile(
                   leading: Icon(Icons.warning_amber_rounded, color: colorScheme.onErrorContainer),
                   title: Text(
-                    '${formatConflictCount(syncState.conflictCount)} to resolve',
+                    l10n.conflictsToResolve(syncState.conflictCount),
                     style: TextStyle(fontWeight: FontWeight.bold, color: colorScheme.onErrorContainer),
                   ),
                   subtitle: Text(
-                    'Review both versions and choose which to keep.',
+                    l10n.syncConflictsBannerSubtitle,
                     style: TextStyle(color: colorScheme.onErrorContainer),
                   ),
                   trailing: Icon(Icons.chevron_right, color: colorScheme.onErrorContainer),
@@ -523,20 +524,22 @@ class _SyncStatusSection extends StatelessWidget {
                 ),
               ),
             ListTile(
-              title: const Text('Status'),
+              title: Text(l10n.syncStatusLabel),
               subtitle: Text(statusLabel),
               trailing: syncState is SyncEngineSyncing
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : IconButton(
                       icon: const Icon(Icons.sync),
-                      tooltip: 'Sync Now',
+                      tooltip: l10n.syncNowTooltip,
                       onPressed: canSyncNow ? onSyncNow : null,
                     ),
             ),
             ListTile(
-              title: const Text('Last Synced'),
+              title: Text(l10n.syncLastSyncedLabel),
               subtitle: Text(
-                syncState.lastSyncedAt == null ? 'Not synced yet' : dateFmt.format(syncState.lastSyncedAt!.toLocal()),
+                syncState.lastSyncedAt == null
+                    ? l10n.syncStatusNotSyncedYet
+                    : dateFmt.format(syncState.lastSyncedAt!.toLocal()),
               ),
             ),
           ],
@@ -571,20 +574,21 @@ class _DriveBackupSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BaseInfoWidget(
-      title: 'GOOGLE DRIVE BACKUP',
+      title: l10n.syncSectionHeaderDriveBackup,
       children: [
         SwitchListTile(
           value: driveBackupEnabled,
-          title: const Text('Enable Google Drive Backup'),
+          title: Text(l10n.syncEnableDriveBackup),
           subtitle: Text(
             !driveBackupEnabled
-                ? 'Google Drive backups are disabled on all connected devices.'
+                ? l10n.syncDriveDisabledSubtitle
                 : isCurrentLeader
-                ? 'This device handles daily Google Drive backups.'
+                ? l10n.syncDriveLeaderThisDeviceSubtitle
                 : leaderDeviceName != null
-                ? 'Backups handled by $leaderDeviceName.'
-                : 'No backup device selected.',
+                ? l10n.syncDriveLeaderOtherDeviceSubtitle(leaderDeviceName!)
+                : l10n.syncDriveNoLeaderSubtitle,
           ),
           onChanged: isUpdatingDriveBackup ? null : onToggleDriveBackup,
         ),
@@ -592,21 +596,21 @@ class _DriveBackupSection extends StatelessWidget {
           const Divider(),
           ListTile(
             enabled: !isBackingUp,
-            title: const Text('Backup Now'),
-            subtitle: Text(isBackingUp ? 'Backup in progress...' : 'Backup your data to Google Drive immediately.'),
+            title: Text(l10n.syncBackupNow),
+            subtitle: Text(isBackingUp ? l10n.syncBackupInProgress : l10n.syncBackupNowSubtitle),
             trailing: isBackingUp
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : null,
             onTap: isBackingUp ? null : onBackupNow,
           ),
           ListTile(
-            title: const Text('Last Backup'),
+            title: Text(l10n.syncLastBackupLabel),
             subtitle: configAsync.when(
               data: (model) => model.lastBackup == null
-                  ? const Text('Have no backup yet.')
+                  ? Text(l10n.syncNoBackupYet)
                   : Text(dateFmt.format(model.lastBackup!.toLocal())),
-              loading: () => const Text('Loading...'),
-              error: (_, _) => const Text('Unavailable'),
+              loading: () => Text(l10n.syncLoading),
+              error: (_, _) => Text(l10n.syncUnavailable),
             ),
           ),
         ],
@@ -634,22 +638,25 @@ class _ConnectedDevicesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BaseInfoWidget(
-      title: 'CONNECTED DEVICES',
+      title: l10n.syncSectionHeaderDevices,
       children: [
         for (final device in devices)
           ListTile(
             leading: Icon(_platformIcon(device.platform)),
-            title: Text(device.id == currentDeviceId ? '${device.name} (This device)' : device.name),
-            subtitle: Text(_deviceSubtitle(device.id == backupSettings.backupDeviceId, device.lastSeenAt, dateFmt)),
+            title: Text(device.id == currentDeviceId ? l10n.syncDeviceThisDevice(device.name) : device.name),
+            subtitle: Text(
+              _deviceSubtitle(l10n, device.id == backupSettings.backupDeviceId, device.lastSeenAt, dateFmt),
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (backupSettings.driveBackupEnabled && device.id != backupSettings.backupDeviceId)
-                  TextButton(onPressed: () => onSetBackupDevice(device.id), child: const Text('Set Backup')),
+                  TextButton(onPressed: () => onSetBackupDevice(device.id), child: Text(l10n.syncSetBackup)),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Remove device',
+                  tooltip: l10n.syncRemoveDeviceTooltip,
                   onPressed: () => onRevokeDevice(device),
                 ),
               ],
@@ -666,9 +673,9 @@ class _ConnectedDevicesSection extends StatelessWidget {
     _ => Icons.devices,
   };
 
-  static String _deviceSubtitle(bool isBackupLeader, DateTime lastSeenAt, DateFormat dateFmt) {
-    final seen = 'Last seen ${dateFmt.format(lastSeenAt.toLocal())}';
-    return isBackupLeader ? 'Drive Backup Device · $seen' : seen;
+  static String _deviceSubtitle(AppLocalizations l10n, bool isBackupLeader, DateTime lastSeenAt, DateFormat dateFmt) {
+    final seen = l10n.syncDeviceLastSeen(dateFmt.format(lastSeenAt.toLocal()));
+    return isBackupLeader ? l10n.syncDeviceBackupLeaderPrefix(seen) : seen;
   }
 }
 
@@ -687,21 +694,24 @@ class _AccountSwitchDialog extends StatelessWidget {
   final List<String> unsyncedTemplateTitles;
   final VoidCallback onSeeDetails;
 
-  String _summaryText() {
+  String _summaryText(AppLocalizations l10n) {
     final poemCount = unsyncedPoemTitles.length;
     final templateCount = unsyncedTemplateTitles.length;
-    final parts = <String>[];
-    if (poemCount > 0) {
-      parts.add('$poemCount unsynced ${poemCount == 1 ? 'poem' : 'poems'}');
+    if (poemCount > 0 && templateCount > 0) {
+      return l10n.syncAccountSwitchUnsyncedBothBody(
+        l10n.syncUnsyncedPoemCount(poemCount),
+        l10n.syncUnsyncedTemplateCount(templateCount),
+      );
     }
-    if (templateCount > 0) {
-      parts.add('$templateCount unsynced ${templateCount == 1 ? 'template' : 'templates'}');
-    }
-    return '${parts.join(' and ')} will be lost if you switch accounts. Nothing will be migrated.';
+    final single = poemCount > 0
+        ? l10n.syncUnsyncedPoemCount(poemCount)
+        : l10n.syncUnsyncedTemplateCount(templateCount);
+    return l10n.syncAccountSwitchUnsyncedSingleBody(single);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final hasUnsynced = unsyncedPoemTitles.isNotEmpty || unsyncedTemplateTitles.isNotEmpty;
 
@@ -710,32 +720,30 @@ class _AccountSwitchDialog extends StatelessWidget {
         hasUnsynced ? Icons.warning_amber_rounded : Icons.switch_account_outlined,
         color: hasUnsynced ? colorScheme.error : colorScheme.primary,
       ),
-      title: const Text('Switch Heartry account?'),
+      title: Text(l10n.syncAccountSwitchDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Current local account: ${previousUser.email}\nNew account: ${newUser.primaryEmail}'),
+          Text(l10n.syncAccountSwitchEmails(previousUser.email, newUser.primaryEmail)),
           const SizedBox(height: 12),
-          Text(
-            hasUnsynced ? _summaryText() : 'All poems and templates are synced. Nothing will be migrated — switching will clear local data on this device and set up the new account.',
-          ),
+          Text(hasUnsynced ? _summaryText(l10n) : l10n.syncAccountSwitchAllSyncedBody),
           if (hasUnsynced) ...[
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: onSeeDetails,
               icon: const Icon(Icons.list_alt_outlined),
-              label: const Text('See details'),
+              label: Text(l10n.syncSeeDetails),
             ),
           ],
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.syncCancel)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Switch & Clear Data'),
+          child: Text(l10n.syncSwitchAndClearData),
         ),
       ],
     );

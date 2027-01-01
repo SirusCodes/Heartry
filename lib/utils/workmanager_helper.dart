@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:io' as io;
 import 'dart:math' hide log;
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
@@ -11,7 +12,9 @@ import 'package:workmanager/workmanager.dart';
 
 import '../database/database.dart';
 import '../init_get_it.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/backup_restore_manager_provider.dart';
+import '../providers/locale_provider.dart';
 import '../services/api_client.dart';
 import '../services/asset_sync_service.dart';
 import '../services/device_service.dart';
@@ -19,9 +22,18 @@ import '../services/sync_service.dart';
 import '../services/sync_engine.dart';
 import 'app_logger.dart';
 
-const AndroidNotificationDetails androidNotificationDetails = AndroidNotificationDetails(
+Locale _resolveBackgroundLocale(SharedPreferences prefs) {
+  final tag = prefs.getString(localePrefKey);
+  final candidate = (tag != null && tag.isNotEmpty)
+      ? Locale(tag.split(RegExp('[-_]')).first)
+      : PlatformDispatcher.instance.locale;
+  final supported = AppLocalizations.supportedLocales;
+  return supported.firstWhere((l) => l.languageCode == candidate.languageCode, orElse: () => const Locale('en'));
+}
+
+AndroidNotificationDetails _buildBackupNotificationDetails(AppLocalizations l10n) => AndroidNotificationDetails(
   'heartry_backup',
-  'Backup Notifications',
+  l10n.notificationBackupChannelName,
   importance: Importance.defaultImportance,
   silent: true,
   priority: Priority.defaultPriority,
@@ -148,6 +160,10 @@ void callbackDispatcher() {
       return true;
     }
 
+    final locale = _resolveBackgroundLocale(sharedprefs);
+    final l10n = lookupAppLocalizations(locale);
+    final notificationDetails = NotificationDetails(android: _buildBackupNotificationDetails(l10n));
+
     final container = ProviderContainer();
     io.File? backupFile;
     try {
@@ -164,20 +180,20 @@ void callbackDispatcher() {
       await sharedprefs.setString("lastBackup", date.toIso8601String());
       await backupManager.setBackupHash(backupHash);
 
-      final dateFomatter = DateFormat.yMMMEd().add_jm();
+      final dateFomatter = DateFormat.yMMMEd(locale.toLanguageTag()).add_jm();
       await FlutterLocalNotificationsPlugin().show(
         id: 0,
-        title: "Your data is safe! 🎉",
-        body: "Backup successful at ${dateFomatter.format(DateTime.now())}",
-        notificationDetails: const NotificationDetails(android: androidNotificationDetails),
+        title: l10n.notificationBackupSuccessTitle,
+        body: l10n.notificationBackupSuccessBody(dateFomatter.format(DateTime.now())),
+        notificationDetails: notificationDetails,
       );
     } catch (e, st) {
       AppLogger.instance.error('Automatic backup failed', error: e, stackTrace: st);
       await FlutterLocalNotificationsPlugin().show(
         id: 0,
-        title: "Backup failed",
-        body: "Automatic backup failed. Please try again later.",
-        notificationDetails: const NotificationDetails(android: androidNotificationDetails),
+        title: l10n.notificationBackupFailedTitle,
+        body: l10n.notificationBackupFailedBody,
+        notificationDetails: notificationDetails,
       );
 
       return false;
