@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { createDb } from "../db/client";
-import { authAccounts, devices, sessions, users } from "../db/schema";
+import { authAccounts, assets, devices, poems, sessions, templates, userPrefs, users } from "../db/schema";
 import { InvalidIdentityTokenError, UnsupportedProviderError, verifyProviderIdentity } from "../lib/auth-providers";
 import { generateOpaqueToken, sha256Hex } from "../lib/crypto";
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS, signAccessToken } from "../lib/jwt";
@@ -472,4 +472,51 @@ authRoutes.delete("/accounts/:accountId", requireAuth, syncUserRateLimit, async 
 		},
 		400,
 	);
+});
+
+async function deleteUserR2Objects(bucket: R2Bucket, userId: string): Promise<number> {
+	const prefix = `users/${userId}/`;
+	let cursor: string | undefined;
+	let deletedCount = 0;
+
+	do {
+		const listed = await bucket.list({ prefix, limit: 1000, cursor });
+		const keys = listed.objects.map((obj) => obj.key);
+		if (keys.length > 0) {
+			await bucket.delete(keys);
+			deletedCount += keys.length;
+		}
+		cursor = listed.truncated ? listed.cursor : undefined;
+	} while (cursor);
+
+	return deletedCount;
+}
+
+authRoutes.delete("/account", requireAuth, syncUserRateLimit, async (c) => {
+	const db = createDb(c.env.DB);
+	const userId = c.get("userId");
+
+	const existingUser = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).get();
+	if (!existingUser) {
+		return c.json({ error: "NOT_FOUND", message: "User not found" }, 404);
+	}
+
+	// Delete R2 objects before removing the D1 user row so a transient R2 failure
+	// leaves the account intact and allows the user to retry cleanly.
+	const deletedAssets = await deleteUserR2Objects(c.env.ASSETS_BUCKET, userId);
+
+	// Explicitly delete child tables before users in one batch so cleanup does not
+	// depend on PRAGMA foreign_keys state in D1.
+	await db.batch([
+		db.delete(sessions).where(eq(sessions.userId, userId)),
+		db.delete(devices).where(eq(devices.userId, userId)),
+		db.delete(authAccounts).where(eq(authAccounts.userId, userId)),
+		db.delete(poems).where(eq(poems.userId, userId)),
+		db.delete(templates).where(eq(templates.userId, userId)),
+		db.delete(userPrefs).where(eq(userPrefs.userId, userId)),
+		db.delete(assets).where(eq(assets.userId, userId)),
+		db.delete(users).where(eq(users.id, userId)),
+	]);
+
+	return c.json({ ok: true, deletedAssets });
 });

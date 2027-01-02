@@ -16,6 +16,7 @@ import 'package:heartry/cubits/backup_settings/backup_settings_cubit.dart';
 import 'package:heartry/cubits/sync_engine/sync_engine_cubit.dart';
 import 'package:heartry/database/database.dart';
 import 'package:heartry/init_get_it.dart';
+import 'package:heartry/l10n/app_localizations.dart';
 import 'package:heartry/screens/sync_screen/account_switch_details_screen.dart';
 import 'package:heartry/screens/sync_screen/sync_conflict_detail_screen.dart';
 import 'package:heartry/screens/sync_screen/sync_conflicts_screen.dart';
@@ -214,7 +215,11 @@ void main() {
             BlocProvider.value(value: backupSettingsCubit),
             BlocProvider.value(value: syncCubit),
           ],
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       ),
     );
@@ -689,7 +694,11 @@ void main() {
             BlocProvider.value(value: backupCubit),
             BlocProvider.value(value: syncCubit),
           ],
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       ),
     );
@@ -755,4 +764,151 @@ void main() {
     expect(await db.getPoems(), isEmpty);
     expect((await authService.getLastSignedInUser())?.id, 'u2');
   });
+
+  testWidgets(
+    'delete account & cloud data removes server account, preserves local poems/templates, resets sync state',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final tempDir = await Directory.systemTemp.createTemp('heartry_int_delete_');
+      addTearDown(() async {
+        if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+      });
+
+      if (locator.isRegistered<Database>()) {
+        await locator<Database>().close();
+      }
+      await locator.reset();
+      final db = Database(NativeDatabase.memory());
+      locator.registerSingleton<Database>(db);
+      addTearDown(() async {
+        if (locator.isRegistered<Database>()) {
+          await locator<Database>().close();
+        }
+        await locator.reset();
+      });
+
+      final api = FakeSyncService(
+        signedIn: false,
+        devices: [buildSyncDevice(id: '11111111-1111-4111-8111-111111111111', name: 'Pixel 8')],
+      );
+      final authService = FakeAuthService(api);
+      final engine = SyncEngine(
+        syncService: api,
+        apiClient: api.apiClient,
+        assetService: AssetSyncService(syncService: api, baseDirProvider: () async => tempDir),
+      );
+      final authCubit = AuthCubit(
+        apiClient: api.apiClient,
+        authService: authService,
+        deviceService: api.deviceService,
+        syncEngine: engine,
+      );
+      final backupSettingsCubit = BackupSettingsCubit(
+        api: api,
+        syncEngine: engine,
+        deviceService: api.deviceService,
+        onEnableWorkmanager: () async {},
+        onDisableWorkmanager: () async {},
+      );
+      final syncEngineCubit = SyncEngineCubit(syncEngine: engine)..start();
+      addTearDown(() async {
+        await authCubit.close();
+        await backupSettingsCubit.close();
+        await syncEngineCubit.close();
+        await engine.dispose();
+      });
+
+      await authCubit.signIn();
+      final poemId = await db.insertPoem(
+        PoemModel(
+          title: 'Kept Poem',
+          poem: 'Still on device',
+          poemRich: Delta()..insert('Still on device\n'),
+          syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa55',
+          serverVersion: 3,
+          isDirty: false,
+          isHardDeleted: false,
+        ),
+      );
+      final tplId = await db.insertTemplate(
+        const TemplateModel(
+          name: 'Kept Template',
+          data: '{}',
+          isDefault: false,
+          syncId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb55',
+          serverVersion: 2,
+          isDirty: false,
+        ),
+      );
+      await db.setSyncStateValue(SyncPrefKeys.cursorKey, '25');
+      await db.upsertConflict(
+        entityType: SyncEntityTypes.poem,
+        syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa55',
+        localPayloadJson: '{}',
+        serverPayloadJson: '{}',
+        serverVersion: 3,
+      );
+
+      final router = GoRouter(
+        initialLocation: SyncSettingsScreen.routePath,
+        routes: [GoRoute(path: SyncSettingsScreen.routePath, builder: (_, _) => const SyncSettingsScreen())],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: authCubit),
+              BlocProvider.value(value: backupSettingsCubit),
+              BlocProvider.value(value: syncEngineCubit),
+            ],
+            child: MaterialApp.router(
+              routerConfig: router,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Cancel first to verify nothing is deleted
+      await tester.tap(find.text('Delete account & cloud data'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete account and cloud data?'), findsOneWidget);
+      expect(find.textContaining('Your local data on this device will not be deleted'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(authService.deleteAccountCalls, 0);
+      expect(authCubit.state, isA<AuthAuthenticated>());
+      expect(await db.getSyncStateValue(SyncPrefKeys.cursorKey), '25');
+
+      // Confirm deletion
+      await tester.tap(find.text('Delete account & cloud data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
+      await tester.pumpAndSettle();
+
+      expect(authService.deleteAccountCalls, 1);
+      expect(authService.clearLocalAuthStateCalls, 1);
+      expect(authCubit.state, isA<AuthUnauthenticated>());
+      expect(find.text('Your account and cloud data have been deleted. Local data was kept.'), findsOneWidget);
+
+      // Local poems and templates remain intact, reset to dirty/unsynced
+      final keptPoem = (await db.getPoemById(poemId))!;
+      expect(keptPoem.title, 'Kept Poem');
+      expect(keptPoem.serverVersion, 0);
+      expect(keptPoem.isDirty, isTrue);
+
+      final keptTemplates = await db.select(db.templates).get();
+      final keptTpl = keptTemplates.firstWhere((t) => t.id == tplId);
+      expect(keptTpl.name, 'Kept Template');
+      expect(keptTpl.serverVersion, 0);
+      expect(keptTpl.isDirty, isTrue);
+
+      expect(await db.getConflicts(), isEmpty);
+      expect(await db.getSyncStateValue(SyncPrefKeys.cursorKey), isNull);
+    },
+  );
 }

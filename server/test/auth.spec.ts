@@ -244,4 +244,167 @@ describe("Auth & account linking", () => {
 		});
 		expect(unlinkLast.status).toBe(400);
 	});
+
+	it("deletes all user data from D1 and R2 without affecting other users", async () => {
+		const unauthRes = await api("/api/v1/auth/account", { method: "DELETE" });
+		expect(unauthRes.status).toBe(401);
+
+		const aliceLoginRes = await api("/api/v1/auth/login?provider=google", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				idToken: "tok-alice-1",
+				device: {
+					id: "11111111-1111-4111-8111-111111111111",
+					name: "Pixel 8",
+					platform: "android",
+				},
+			}),
+		});
+		const aliceLogin = (await aliceLoginRes.json()) as {
+			accessToken: string;
+			refreshToken: string;
+			user: { id: string };
+		};
+
+		const bobLoginRes = await api("/api/v1/auth/login?provider=google", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				idToken: "tok-bob-1",
+				device: {
+					id: "22222222-2222-4222-8222-222222222222",
+					name: "iPhone 15",
+					platform: "ios",
+				},
+			}),
+		});
+		const bobLogin = (await bobLoginRes.json()) as {
+			accessToken: string;
+			user: { id: string };
+		};
+
+		// Link second account for Alice and push a poem + template + prefs
+		await api("/api/v1/auth/link?provider=google", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${aliceLogin.accessToken}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ idToken: "tok-alice-2" }),
+		});
+
+		const pushRes = await api("/api/v1/sync/push", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${aliceLogin.accessToken}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				poems: [
+					{
+						syncId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+						baseVersion: 0,
+						title: "Alice Poem",
+						poem: "Hello",
+						poemRichJson: '[{"insert":"Hello\\n"}]',
+					},
+				],
+				templates: [
+					{
+						syncId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+						baseVersion: 0,
+						name: "Alice Template",
+						dataJson: '{"type":"container"}',
+					},
+				],
+				prefs: {
+					baseVersion: 0,
+					name: "Alice",
+					theme: "Dark",
+				},
+			}),
+		});
+		expect(pushRes.status).toBe(200);
+
+		const bobPushRes = await api("/api/v1/sync/push", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${bobLogin.accessToken}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				poems: [
+					{
+						syncId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+						baseVersion: 0,
+						title: "Bob Poem",
+						poem: "Hi",
+						poemRichJson: '[{"insert":"Hi\\n"}]',
+					},
+				],
+			}),
+		});
+		expect(bobPushRes.status).toBe(200);
+
+		// Seed tracked + orphaned R2 objects for Alice and one for Bob
+		const aliceAssetId = "a".repeat(64);
+		const aliceOrphanKey = `users/${aliceLogin.user.id}/${"b".repeat(64)}`;
+		const bobAssetKey = `users/${bobLogin.user.id}/${"c".repeat(64)}`;
+		await testEnv.ASSETS_BUCKET.put(`users/${aliceLogin.user.id}/${aliceAssetId}`, new Uint8Array([1, 2, 3]));
+		await testEnv.ASSETS_BUCKET.put(aliceOrphanKey, new Uint8Array([4, 5, 6]));
+		await testEnv.ASSETS_BUCKET.put(bobAssetKey, new Uint8Array([7, 8, 9]));
+		await testEnv.DB.prepare(
+			"INSERT INTO assets (user_id, asset_id, r2_key, kind, content_type, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		)
+			.bind(aliceLogin.user.id, aliceAssetId, `users/${aliceLogin.user.id}/${aliceAssetId}`, "profile", "image/png", 3, Date.now())
+			.run();
+
+		// Delete Alice's account
+		const deleteRes = await api("/api/v1/auth/account", {
+			method: "DELETE",
+			headers: { Authorization: `Bearer ${aliceLogin.accessToken}` },
+		});
+		expect(deleteRes.status).toBe(200);
+		const deleteBody = (await deleteRes.json()) as { ok: boolean; deletedAssets: number };
+		expect(deleteBody.ok).toBe(true);
+		expect(deleteBody.deletedAssets).toBe(2);
+
+		// Verify all D1 tables are empty for Alice
+		const tables = ["users", "auth_accounts", "devices", "sessions", "poems", "templates", "user_prefs", "assets"];
+		for (const table of tables) {
+			const col = table === "users" ? "id" : "user_id";
+			const row = await testEnv.DB.prepare(`SELECT COUNT(*) AS cnt FROM ${table} WHERE ${col} = ?`)
+				.bind(aliceLogin.user.id)
+				.first<{ cnt: number }>();
+			expect(row?.cnt, `expected 0 rows in ${table} for Alice`).toBe(0);
+		}
+
+		// Verify Alice's R2 objects are gone and Bob's remain intact
+		const aliceR2 = await testEnv.ASSETS_BUCKET.list({ prefix: `users/${aliceLogin.user.id}/` });
+		expect(aliceR2.objects).toHaveLength(0);
+		const bobR2 = await testEnv.ASSETS_BUCKET.list({ prefix: `users/${bobLogin.user.id}/` });
+		expect(bobR2.objects).toHaveLength(1);
+
+		// Verify Bob's data in D1 is untouched
+		const bobPoem = await testEnv.DB.prepare("SELECT COUNT(*) AS cnt FROM poems WHERE user_id = ?")
+			.bind(bobLogin.user.id)
+			.first<{ cnt: number }>();
+		expect(bobPoem?.cnt).toBe(1);
+
+		// Refreshing Alice's old refresh token now fails
+		const refreshRes = await api("/api/v1/auth/refresh", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ refreshToken: aliceLogin.refreshToken }),
+		});
+		expect(refreshRes.status).toBe(401);
+
+		// Calling delete again returns 404
+		const deleteAgain = await api("/api/v1/auth/account", {
+			method: "DELETE",
+			headers: { Authorization: `Bearer ${aliceLogin.accessToken}` },
+		});
+		expect(deleteAgain.status).toBe(404);
+	});
 });

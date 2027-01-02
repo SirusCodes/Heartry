@@ -353,4 +353,70 @@ void main() {
       expect(await db.getPrefsLocalSeq(), beforeSeq + 1);
     },
   );
+
+  test('resetSyncMetadataKeepLocalData keeps live data dirty, drops tombstones, and clears sync state', () async {
+    final livePoemId = await db.insertPoem(
+      buildPoem(title: 'Keep Me', syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10', serverVersion: 3, isDirty: false),
+    );
+    final tombstoneId = await db.insertPoem(
+      buildPoem(
+        title: 'Hard Deleted Tombstone',
+        syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11',
+        serverVersion: 4,
+        isDirty: false,
+        deletedAt: DateTime.utc(2026, 6, 1),
+      ),
+    );
+    await (db.update(
+      db.poem,
+    )..where((t) => t.id.equals(tombstoneId))).write(const PoemCompanion(isHardDeleted: Value(true)));
+    final liveTemplateId = await db.insertTemplate(
+      const TemplateModel(
+        name: 'Keep Template',
+        data: '{}',
+        isDefault: false,
+        syncId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10',
+        serverVersion: 2,
+        isDirty: false,
+      ),
+    );
+    await db.insertTemplate(
+      TemplateModel(
+        name: 'Deleted Template',
+        data: '{}',
+        isDefault: false,
+        syncId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb11',
+        serverVersion: 2,
+        isDirty: false,
+        deletedAt: DateTime.utc(2026, 6, 1),
+      ),
+    );
+    await db.setSyncStateValue(SyncPrefKeys.cursorKey, '42');
+    await db.upsertConflict(
+      entityType: SyncEntityTypes.poem,
+      syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10',
+      localPayloadJson: '{}',
+      serverPayloadJson: '{}',
+      serverVersion: 3,
+    );
+
+    await db.resetSyncMetadataKeepLocalData();
+
+    final poems = await db.select(db.poem).get();
+    expect(poems, hasLength(1));
+    expect(poems.single.id, livePoemId);
+    expect(poems.single.title, 'Keep Me');
+    expect(poems.single.serverVersion, 0);
+    expect(poems.single.isDirty, isTrue);
+
+    final templates = await db.select(db.templates).get();
+    final keptTemplate = templates.firstWhere((t) => t.id == liveTemplateId);
+    expect(keptTemplate.name, 'Keep Template');
+    expect(keptTemplate.serverVersion, 0);
+    expect(keptTemplate.isDirty, isTrue);
+    expect(templates.where((t) => t.name == 'Deleted Template'), isEmpty);
+
+    expect(await db.getConflicts(), isEmpty);
+    expect(await db.getSyncStateValue(SyncPrefKeys.cursorKey), isNull);
+  });
 }

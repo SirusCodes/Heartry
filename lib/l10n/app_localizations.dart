@@ -2232,6 +2232,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All poems and templates are synced.'**
   String get syncAllPoemsTemplatesSynced;
+
+  /// Title of the list tile to permanently delete the user account and cloud data
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account & cloud data'**
+  String get syncDeleteAccountTitle;
+
+  /// Subtitle explaining what deleting the account does
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently remove your account and synced data from our servers. Local data stays on this device.'**
+  String get syncDeleteAccountSubtitle;
+
+  /// Title of the confirmation dialog for permanent account deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account and cloud data?'**
+  String get syncDeleteAccountDialogTitle;
+
+  /// Body text warning the user about permanent account deletion
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your Heartry account and all synced poems, templates, preferences, uploaded images, and linked devices from our servers. Your local data on this device will not be deleted. This action cannot be undone.'**
+  String get syncDeleteAccountDialogBody;
+
+  /// Checkbox label allowing the user to also delete Google Drive AppData backups
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete Google Drive backups'**
+  String get syncDeleteDriveBackupsCheckbox;
+
+  /// Destructive confirmation button label to delete the account and cloud data
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get syncDeleteAccountConfirm;
+
+  /// SnackBar warning shown when Drive backup deletion fails after account deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Account and cloud data deleted, but Google Drive backups could not be removed.'**
+  String get syncDeleteAccountDriveFailed;
+
+  /// SnackBar message confirming account deletion succeeded
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and cloud data have been deleted. Local data was kept.'**
+  String get syncDeleteAccountSuccess;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

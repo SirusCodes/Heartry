@@ -358,6 +358,19 @@ extension SyncQueries on Database {
     emitLocalChange();
   }
 
+  /// Clears sync metadata after server account deletion while preserving all
+  /// local poems, templates, and preferences so they can sync fresh later.
+  Future<void> resetSyncMetadataKeepLocalData() async {
+    await transaction(() async {
+      await (delete(poem)..where((t) => t.isHardDeleted.equals(true))).go();
+      await (delete(templates)..where((t) => t.deletedAt.isNotNull())).go();
+      await update(poem).write(const PoemCompanion(serverVersion: Value(0), isDirty: Value(true)));
+      await update(templates).write(const TemplatesCompanion(serverVersion: Value(0), isDirty: Value(true)));
+      await delete(syncConflicts).go();
+      await delete(syncState).go();
+    });
+  }
+
   /// Resets sync cursor and conflict queue after restoring a local Drive backup.
   Future<void> resetSyncCursorForRestore() async {
     await transaction(() async {

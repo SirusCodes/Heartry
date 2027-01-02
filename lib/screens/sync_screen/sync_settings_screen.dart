@@ -19,6 +19,7 @@ import '../../l10n/l10n_ext.dart';
 import '../../models/config_model/config_model.dart';
 import '../../models/sync_model/sync_models.dart';
 import '../../providers/backup_restore_manager_provider.dart';
+import '../../providers/token_manager.dart';
 import '../../services/auth_service.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/url_launcher_helper.dart';
@@ -144,6 +145,80 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
 
     // TODO: later move all the sync logic inside the cubit
     await authCubit.signOut();
+  }
+
+  Future<void> _confirmAndDeleteAccount() async {
+    final l10n = context.l10n;
+    final hasDriveTokens = await ref.read(tokenManagerProvider).hasRefreshToken();
+    if (!mounted) return;
+
+    var deleteDriveBackups = hasDriveTokens;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            icon: Icon(Icons.delete_forever_rounded, color: colorScheme.error),
+            title: Text(l10n.syncDeleteAccountDialogTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.syncDeleteAccountDialogBody),
+                if (hasDriveTokens) ...[
+                  const SizedBox(height: 12),
+                  CheckboxListTile(
+                    value: deleteDriveBackups,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(l10n.syncDeleteDriveBackupsCheckbox),
+                    onChanged: (value) {
+                      setDialogState(() => deleteDriveBackups = value ?? false);
+                    },
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.syncCancel)),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.syncDeleteAccountConfirm),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted || confirmed != true) return;
+
+    final authCubit = context.read<AuthCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final backupManager = ref.read(backupRestoreManagerProvider);
+
+    var driveBackupDeleteFailed = false;
+    if (deleteDriveBackups) {
+      try {
+        await backupManager.deleteAllBackups();
+      } catch (e, st) {
+        driveBackupDeleteFailed = true;
+        AppLogger.instance.error(
+          'Failed to delete Google Drive backups during account deletion',
+          error: e,
+          stackTrace: st,
+        );
+      }
+    }
+
+    final deleted = await authCubit.deleteAccount();
+    if (!deleted) return;
+
+    showSyncSnackBar(
+      messenger,
+      driveBackupDeleteFailed ? l10n.syncDeleteAccountDriveFailed : l10n.syncDeleteAccountSuccess,
+    );
   }
 
   Future<void> _showAccountSwitchDialog(AuthAccountSwitchRequired switchState) async {
@@ -369,7 +444,11 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
 
                         return Column(
                           children: [
-                            _AccountSection(user: authState.user, onSignOut: () => unawaited(_signOut(backup))),
+                            _AccountSection(
+                              user: authState.user,
+                              onSignOut: () => unawaited(_signOut(backup)),
+                              onDeleteAccount: () => unawaited(_confirmAndDeleteAccount()),
+                            ),
                             const SizedBox(height: 8),
                             _SyncStatusSection(
                               cloudSyncEnabled: backup.cloudSyncEnabled,
@@ -424,14 +503,16 @@ class _SyncSettingsScreenState extends ConsumerState<SyncSettingsScreen> {
 }
 
 class _AccountSection extends StatelessWidget {
-  const _AccountSection({required this.user, required this.onSignOut});
+  const _AccountSection({required this.user, required this.onSignOut, required this.onDeleteAccount});
 
   final SyncUser user;
   final VoidCallback onSignOut;
+  final VoidCallback onDeleteAccount;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
     final hasDisplayName = user.displayName != null && user.displayName!.trim().isNotEmpty;
     return BaseInfoWidget(
       title: l10n.syncSectionHeaderAccount,
@@ -441,6 +522,13 @@ class _AccountSection extends StatelessWidget {
           title: Text(hasDisplayName ? user.displayName! : user.primaryEmail),
           subtitle: hasDisplayName ? Text(user.primaryEmail) : null,
           trailing: TextButton(onPressed: onSignOut, child: Text(l10n.syncSignOut)),
+        ),
+        const Divider(),
+        ListTile(
+          leading: Icon(Icons.delete_forever_outlined, color: colorScheme.error),
+          title: Text(l10n.syncDeleteAccountTitle, style: TextStyle(color: colorScheme.error)),
+          subtitle: Text(l10n.syncDeleteAccountSubtitle),
+          onTap: onDeleteAccount,
         ),
       ],
     );

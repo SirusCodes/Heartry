@@ -1214,4 +1214,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncAllPoemsTemplatesSynced => 'All poems and templates are synced.';
+
+  @override
+  String get syncDeleteAccountTitle => 'Delete account & cloud data';
+
+  @override
+  String get syncDeleteAccountSubtitle =>
+      'Permanently remove your account and synced data from our servers. Local data stays on this device.';
+
+  @override
+  String get syncDeleteAccountDialogTitle => 'Delete account and cloud data?';
+
+  @override
+  String get syncDeleteAccountDialogBody =>
+      'This permanently deletes your Heartry account and all synced poems, templates, preferences, uploaded images, and linked devices from our servers. Your local data on this device will not be deleted. This action cannot be undone.';
+
+  @override
+  String get syncDeleteDriveBackupsCheckbox => 'Also delete Google Drive backups';
+
+  @override
+  String get syncDeleteAccountConfirm => 'Delete account';
+
+  @override
+  String get syncDeleteAccountDriveFailed =>
+      'Account and cloud data deleted, but Google Drive backups could not be removed.';
+
+  @override
+  String get syncDeleteAccountSuccess => 'Your account and cloud data have been deleted. Local data was kept.';
 }

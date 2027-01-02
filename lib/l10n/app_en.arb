@@ -1645,5 +1645,37 @@
   "syncAllPoemsTemplatesSynced": "All poems and templates are synced.",
   "@syncAllPoemsTemplatesSynced": {
     "description": "Empty state when there are no unsynced poems or templates"
+  },
+  "syncDeleteAccountTitle": "Delete account & cloud data",
+  "@syncDeleteAccountTitle": {
+    "description": "Title of the list tile to permanently delete the user account and cloud data"
+  },
+  "syncDeleteAccountSubtitle": "Permanently remove your account and synced data from our servers. Local data stays on this device.",
+  "@syncDeleteAccountSubtitle": {
+    "description": "Subtitle explaining what deleting the account does"
+  },
+  "syncDeleteAccountDialogTitle": "Delete account and cloud data?",
+  "@syncDeleteAccountDialogTitle": {
+    "description": "Title of the confirmation dialog for permanent account deletion"
+  },
+  "syncDeleteAccountDialogBody": "This permanently deletes your Heartry account and all synced poems, templates, preferences, uploaded images, and linked devices from our servers. Your local data on this device will not be deleted. This action cannot be undone.",
+  "@syncDeleteAccountDialogBody": {
+    "description": "Body text warning the user about permanent account deletion"
+  },
+  "syncDeleteDriveBackupsCheckbox": "Also delete Google Drive backups",
+  "@syncDeleteDriveBackupsCheckbox": {
+    "description": "Checkbox label allowing the user to also delete Google Drive AppData backups"
+  },
+  "syncDeleteAccountConfirm": "Delete account",
+  "@syncDeleteAccountConfirm": {
+    "description": "Destructive confirmation button label to delete the account and cloud data"
+  },
+  "syncDeleteAccountDriveFailed": "Account and cloud data deleted, but Google Drive backups could not be removed.",
+  "@syncDeleteAccountDriveFailed": {
+    "description": "SnackBar warning shown when Drive backup deletion fails after account deletion"
+  },
+  "syncDeleteAccountSuccess": "Your account and cloud data have been deleted. Local data was kept.",
+  "@syncDeleteAccountSuccess": {
+    "description": "SnackBar message confirming account deletion succeeded"
   }
 }

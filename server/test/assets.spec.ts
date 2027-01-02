@@ -130,9 +130,7 @@ describe("R2 Assets API", () => {
 		expect(initialPut.status).toBe(200);
 
 		// Simulate Alice already occupying the full quota
-		await testEnv.DB.prepare("UPDATE assets SET size_bytes = ? WHERE asset_id = ?")
-			.bind(MAX_USER_STORAGE_BYTES, existingHash)
-			.run();
+		await testEnv.DB.prepare("UPDATE assets SET size_bytes = ? WHERE asset_id = ?").bind(MAX_USER_STORAGE_BYTES, existingHash).run();
 
 		// Deduplicated re-upload still succeeds
 		const dedupPut = await api(`/api/v1/assets/${existingHash}`, {

@@ -129,6 +129,63 @@ void main() {
       expect((await authService.getLastSignedInUser())?.id, 'u1');
     });
 
+    test('deleteAccount deletes server account, clears auth, keeps local data, and resets sync metadata', () async {
+      final cubit = buildAuthCubit();
+      addTearDown(cubit.close);
+
+      await cubit.signIn();
+      final poemId = await harness.db.insertPoem(
+        buildPoem(
+          title: 'Local Keep',
+          syncId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa99',
+          serverVersion: 5,
+          isDirty: false,
+        ),
+      );
+      await harness.db.setSyncStateValue(SyncPrefKeys.cursorKey, '12');
+
+      final deleted = await cubit.deleteAccount();
+
+      expect(deleted, isTrue);
+      expect(authService.deleteAccountCalls, 1);
+      expect(authService.clearLocalAuthStateCalls, 1);
+      expect(cubit.state, const AuthUnauthenticated());
+      expect(await authService.getLastSignedInUser(), isNull);
+      expect(await harness.db.getSyncStateValue(SyncPrefKeys.cursorKey), isNull);
+
+      final poem = (await harness.db.getPoemById(poemId))!;
+      expect(poem.title, 'Local Keep');
+      expect(poem.serverVersion, 0);
+      expect(poem.isDirty, isTrue);
+    });
+
+    test('deleteAccount restores authenticated state and keeps sync state on server failure', () async {
+      final cubit = buildAuthCubit();
+      addTearDown(cubit.close);
+
+      await cubit.signIn();
+      await harness.db.setSyncStateValue(SyncPrefKeys.cursorKey, '12');
+      authService.deleteAccountError = const SyncApiException(
+        statusCode: 500,
+        code: 'INTERNAL_ERROR',
+        message: 'Server failed',
+      );
+
+      final states = <AuthState>[];
+      final sub = cubit.stream.listen(states.add);
+      addTearDown(sub.cancel);
+
+      final deleted = await cubit.deleteAccount();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(deleted, isFalse);
+      expect(authService.deleteAccountCalls, 1);
+      expect(authService.clearLocalAuthStateCalls, 0);
+      expect(states.any((s) => s is AuthError), isTrue);
+      expect(cubit.state, isA<AuthAuthenticated>());
+      expect(await harness.db.getSyncStateValue(SyncPrefKeys.cursorKey), '12');
+    });
+
     test('Case 1 same account sign-in commits tokens without AuthAccountSwitchRequired', () async {
       final cubit = buildAuthCubit();
       addTearDown(cubit.close);

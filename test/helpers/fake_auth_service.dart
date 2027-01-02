@@ -20,6 +20,7 @@ class FakeAuthService extends AuthService {
   Object? linkAccountError;
   Object? unlinkAccountError;
   Object? drivePermissionError;
+  Object? deleteAccountError;
 
   int signInCalls = 0;
   int commitLoginTokensCalls = 0;
@@ -29,6 +30,8 @@ class FakeAuthService extends AuthService {
   int linkCalls = 0;
   int unlinkCalls = 0;
   int drivePermissionCalls = 0;
+  int deleteAccountCalls = 0;
+  int clearLocalAuthStateCalls = 0;
   final List<String> unlinkedAccountIds = [];
 
   @override
@@ -88,6 +91,19 @@ class FakeAuthService extends AuthService {
   Future<void> clearTokens() async {
     fakeApi.clearTokensCalls++;
     fakeApi.signedIn = false;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    deleteAccountCalls++;
+    if (deleteAccountError != null) throw deleteAccountError!;
+  }
+
+  @override
+  Future<void> clearLocalAuthState() async {
+    clearLocalAuthStateCalls++;
+    await clearTokens();
+    await clearLastSignedInUser();
   }
 
   @override

@@ -131,6 +131,32 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  Future<bool> deleteAccount() async {
+    final previousState = state;
+    safeEmit(const AuthLoading());
+    try {
+      // Delete on the server first so a network/server error leaves the session intact for retry.
+      await _authService.deleteAccount();
+      if (isClosed) return true;
+
+      await _authService.clearLocalAuthState();
+      if (isClosed) return true;
+
+      await _syncEngine?.resetSyncStateKeepLocalData();
+      if (isClosed) return true;
+
+      safeEmit(const AuthUnauthenticated());
+      return true;
+    } catch (e, st) {
+      AppLogger.instance.error('Account deletion failed', error: e, stackTrace: st);
+      if (!isClosed) {
+        safeEmit(AuthError(e.toString()));
+        safeEmit(previousState);
+      }
+      return false;
+    }
+  }
+
   Future<void> signOut() async {
     final previousState = state;
     safeEmit(const AuthLoading());

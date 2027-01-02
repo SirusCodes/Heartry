@@ -213,6 +213,26 @@ class BackupRestoreManagerProvider {
     await _withDrive((drive) => drive.files.delete(id));
   }
 
+  Future<int> deleteAllBackups() async {
+    return _withDrive((drive) async {
+      final files = await drive.files.list(
+        orderBy: "createdTime desc",
+        q: "name contains 'backup-'",
+        spaces: "appDataFolder",
+      );
+      final backupFiles = files.files ?? const <gapis.File>[];
+      var deleted = 0;
+      for (final file in backupFiles) {
+        final id = file.id;
+        if (id != null && id.isNotEmpty) {
+          await drive.files.delete(id);
+          deleted++;
+        }
+      }
+      return deleted;
+    });
+  }
+
   Future<DateTime?> getLastestBackupDate() async {
     return _withDrive((drive) async {
       final files = await drive.files.list(

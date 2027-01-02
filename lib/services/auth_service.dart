@@ -275,6 +275,23 @@ class AuthService {
     await db.deleteSyncStateValue(SyncUserKeys.displayName);
   }
 
+  Future<void> deleteAccount() async {
+    final res = await _apiClient.delete(_apiClient.buildUri('/api/v1/auth/account'));
+    _apiClient.decodeJsonResponse(res);
+  }
+
+  Future<void> clearLocalAuthState() async {
+    await _apiClient.clearTokens();
+    await _tokenManager?.clearTokens();
+    await clearLastSignedInUser();
+    if (_googleIdTokenProvider == null) {
+      try {
+        await ensureInitialized();
+        await _googleSignIn.disconnect();
+      } catch (_) {}
+    }
+  }
+
   Future<void> signOut() async {
     try {
       await _apiClient.post(

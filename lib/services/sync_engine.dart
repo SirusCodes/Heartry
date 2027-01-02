@@ -126,6 +126,14 @@ class SyncEngine {
     _emit(const SyncStatusSnapshot(status: SyncStatusKind.disabled));
   }
 
+  /// Clears sync metadata and uploaded-asset cache after server account deletion
+  /// while keeping all local poems, templates, assets, and preferences intact.
+  Future<void> resetSyncStateKeepLocalData() async {
+    await _db.resetSyncMetadataKeepLocalData();
+    _assets.clearUploadedCache();
+    _emit(const SyncStatusSnapshot(status: SyncStatusKind.disabled));
+  }
+
   Future<void> disableForSignOut() async {
     _emit(SyncStatusSnapshot(status: SyncStatusKind.disabled, lastSyncedAt: await getLastSyncedAt()));
   }
