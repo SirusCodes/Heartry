@@ -35,6 +35,12 @@ class FakeBackupRestoreManagerProvider implements BackupRestoreManagerProvider {
   }
 
   @override
+  Future<int> deleteAllBackups() async {
+    if (shouldThrow) throw Exception('Delete error');
+    return backupsList?.length ?? 0;
+  }
+
+  @override
   Future<BackupModel> getBackupModel(String backupId) async {
     if (shouldThrow) throw Exception('Fetch error');
     return backupModel ??
